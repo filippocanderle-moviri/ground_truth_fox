@@ -1,0 +1,490 @@
+
+
+
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import type { CustomerData, MobileCustomerData, TimeRange, LineData, Tab, MobileTab, AllTabs, ImsiData, CriticalIssue } from './types';
+import { generateMockData, generateMobileMockData } from './services/mockDataService';
+import { getTimeRangePreset } from './utils/time';
+import Sidebar from './components/Sidebar';
+import Header from './components/Header';
+import Dashboard from './components/Dashboard';
+import MobileDashboard from './components/mobile/MobileDashboard';
+import CenteredSearch from './components/CenteredSearch';
+import TechSelector from './components/TechSelector';
+import { findCriticalIssues, findMobileCriticalIssues } from './utils/health';
+import SignIn from './components/SignIn';
+import { Loader2, LayoutGrid, Gauge, Activity, ArrowRightLeft, Wifi, Router, Ticket, Smartphone, BarChart2, Phone, Unplug, SquareStack } from 'lucide-react';
+import ServiceTypeSelector from './components/ServiceTypeSelector';
+import LogoutModal from './components/LogoutModal';
+
+const fixedNavItems: { name: Tab, icon: React.FC<React.SVGProps<SVGSVGElement>> }[] = [
+    { name: 'Riepilogo', icon: LayoutGrid },
+    { name: 'Performance', icon: Gauge },
+    { name: 'Qualità linea', icon: Activity },
+    { name: 'Traffico', icon: ArrowRightLeft },
+    { name: 'Saturazione', icon: SquareStack },
+    { name: 'Wi-Fi', icon: Wifi },
+    { name: 'CPE', icon: Router },
+    { name: 'Disservizi', icon: Unplug },
+    { name: 'Ticket', icon: Ticket },
+];
+
+const mobileNavItems: { name: MobileTab, icon: React.FC<React.SVGProps<SVGSVGElement>> }[] = [
+    { name: 'Riepilogo', icon: LayoutGrid },
+    { name: 'Traffico Dati', icon: BarChart2 },
+    { name: 'Traffico Voce', icon: Phone },
+    { name: 'Qualità', icon: Activity },
+    { name: 'Ticket', icon: Ticket },
+];
+
+
+const App: React.FC = () => {
+  const [activeFixedTab, setActiveFixedTab] = useState<Tab>('Riepilogo');
+  const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('Riepilogo');
+  const [selectedRange, setSelectedRange] = useState<TimeRange>(getTimeRangePreset('7d'));
+  const [customerData, setCustomerData] = useState<CustomerData | null>(null);
+  const [mobileCustomerData, setMobileCustomerData] = useState<MobileCustomerData | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [activeLineIndex, setActiveLineIndex] = useState(0);
+  const [activeImsiIndex, setActiveImsiIndex] = useState(0);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [serviceType, setServiceType] = useState<'fixed' | 'mobile' | null>(null);
+  const [previousServiceType, setPreviousServiceType] = useState<'fixed' | 'mobile' | null>(null);
+  const mainContentRef = useRef<HTMLDivElement>(null);
+  
+  // Fixed line AI states
+  const [aiInsights, setAiInsights] = useState<string>('');
+  const [isGeneratingInsights, setIsGeneratingInsights] = useState<boolean>(false);
+  const [aiInsightsError, setAiInsightsError] = useState<string | null>(null);
+
+  // Mobile line AI states
+  const [mobileAiInsights, setMobileAiInsights] = useState<string>('');
+  const [isGeneratingMobileInsights, setIsGeneratingMobileInsights] = useState<boolean>(false);
+  const [mobileAiInsightsError, setMobileAiInsightsError] = useState<string | null>(null);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+
+
+  const criticalIssues = useMemo(() => findCriticalIssues(customerData, activeLineIndex), [customerData, activeLineIndex]);
+  const mobileCriticalIssues = useMemo(() => findMobileCriticalIssues(mobileCustomerData, activeImsiIndex), [mobileCustomerData, activeImsiIndex]);
+  const issuesForHeader = serviceType === 'fixed' ? criticalIssues : mobileCriticalIssues;
+  
+  const activeLineData = customerData?.lines[activeLineIndex];
+  const activeImsiData = mobileCustomerData?.imsis[activeImsiIndex];
+
+  useEffect(() => {
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollTop = 0;
+    }
+  }, [activeFixedTab, activeMobileTab]);
+
+  const generatePrompt = useCallback((currentCustomerData: CustomerData, currentLineData: LineData) => {
+    const summary = {
+        customerInfo: {
+            userSegment: currentCustomerData.info.userSegment,
+            overallStatus: currentCustomerData.info.status,
+        },
+        activeLine: {
+            technology: currentLineData.technology,
+            plan: currentLineData.plan,
+            status: currentLineData.stato,
+            keyMetrics: currentLineData.overview.kpis.map(kpi => ({
+                name: kpi.name,
+                value: `${kpi.value} ${kpi.unit || ''}`.trim(),
+                status: kpi.status,
+            })),
+        },
+        tickets: {
+            openTickets: currentCustomerData.tickets.kpis.find(k => k.id === 'tickets_open')?.value,
+            avgResolutionTime: `${currentCustomerData.tickets.kpis.find(k => k.id === 'avg_resolution_time')?.value} ${currentCustomerData.tickets.kpis.find(k => k.id === 'avg_resolution_time')?.unit || ''}`.trim(),
+            recentTicketSubjects: (currentCustomerData.tickets.tables[0]?.rows || []).slice(0, 2).map(row => row['sottocategoria'])
+        },
+    };
+
+    return `
+        As an expert network diagnostics analyst for a telco company, analyze the following customer data summary.
+        Provide an **extremely concise and brief** professional summary for a customer care agent in Italian.
+        Keep each section very short and to the point. Each section should be **no more than two sentences or two bullet points**.
+        
+        Format your response as follows:
+        - Use bold for section titles (e.g., **Riepilogo**).
+        - Use a bulleted list (starting each line with '*') for the "Problemi Critici" and "Suggerimenti" sections.
+        - When listing critical issues, start the bullet point by bolding the issue's name (e.g., * **Disconnessione (20 min):** Descrizione del problema.).
+        - Ensure there is a blank line between paragraphs and before each new section for better readability.
+
+        Here are the sections to include:
+
+        **Riepilogo**
+        (Provide a very brief, high-level overview of the customer's situation.)
+
+        **Problemi Critici**
+        (List and explain only the most critical issues here. Be brief.)
+
+        **Suggerimenti**
+        (Provide 1-2 key actionable troubleshooting steps for the agent here.)
+
+        Base your analysis on this data:
+        ${JSON.stringify(summary, null, 2)}
+    `;
+  }, []);
+
+  const fetchInsights = useCallback(async (currentCustomerData: CustomerData, currentLineData: LineData) => {
+    setIsGeneratingInsights(true);
+    setAiInsightsError(null);
+    setAiInsights('');
+
+    try {
+        if (typeof process === 'undefined' || !process.env || !process.env.API_KEY) {
+            setAiInsightsError("Funzionalità AI non disponibile in questo ambiente.");
+            setIsGeneratingInsights(false);
+            return;
+        }
+        
+        // Fix: Correctly import GoogleGenAI
+        const { GoogleGenAI } = await import('@google/genai');
+        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+        const prompt = generatePrompt(currentCustomerData, currentLineData);
+
+        // Fix: Use the correct method to generate content
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: prompt,
+        });
+        
+        // Fix: Use the .text accessor to get the response text
+        setAiInsights(response.text);
+
+    } catch (e) {
+        console.error("Error fetching AI insights:", e);
+        setAiInsightsError("Impossibile generare gli insights. Riprova più tardi.");
+    } finally {
+        setIsGeneratingInsights(false);
+    }
+  }, [generatePrompt]);
+
+  useEffect(() => {
+    if (customerData && activeLineData && serviceType === 'fixed') {
+        fetchInsights(customerData, activeLineData);
+    } else {
+        setAiInsights('');
+        setAiInsightsError(null);
+    }
+  }, [customerData, activeLineData, fetchInsights, serviceType]);
+
+  const generateMobilePrompt = useCallback((currentCustomerData: MobileCustomerData, currentImsiData: ImsiData) => {
+    const summary = {
+        customerInfo: {
+            msisdn: currentImsiData.msisdn,
+            status: currentImsiData.anagrafica.anagrafica.status,
+            userSegment: currentCustomerData.info.userSegment,
+        },
+        deviceInfo: {
+            vendor: currentImsiData.anagrafica.device.vendor,
+            model: currentImsiData.anagrafica.device.modello,
+            technology: currentImsiData.anagrafica.device.tecnologia,
+            volteStatus: currentImsiData.anagrafica.device.volte,
+        },
+        keyMetrics: {
+            totalDataVolume: `${currentImsiData.dataVolume.totalVolume.value} ${currentImsiData.dataVolume.totalVolume.unit}`,
+            volteShare: `${currentImsiData.voiceTraffic.volteShare.value}%`,
+            dropCallRate: `${currentImsiData.voicePerformance.performanceKpis.find(k => k.id === 'drop_call_rate')?.value}%`,
+            ner: `${currentImsiData.voicePerformance.ner.value}%`,
+        },
+        tickets: {
+            openTickets: currentCustomerData.tickets.kpis.find(k => k.id === 'tickets_open')?.value,
+        },
+    };
+
+    return `
+        As an expert network diagnostics analyst for a telco company, analyze the following mobile customer data summary.
+        Provide an **extremely concise and brief** professional summary for a customer care agent in Italian.
+        Keep each section very short and to the point. Each section should be **no more than two sentences or two bullet points**.
+        
+        Format your response as follows:
+        - Use bold for section titles (e.g., **Riepilogo**).
+        - Use a bulleted list (starting each line with '*') for the "Problemi Critici" and "Suggerimenti" sections.
+        - When listing critical issues, start the bullet point by bolding the issue's name (e.g., * **Chiamate Cadute (0.5%):** Descrizione del problema.).
+        - Ensure there is a blank line between paragraphs and before each new section for better readability.
+
+        Here are the sections to include:
+
+        **Riepilogo**
+        (Provide a very brief, high-level overview of the customer's situation.)
+
+        **Problemi Critici**
+        (List and explain only the most critical issues here. Be brief.)
+
+        **Suggerimenti**
+        (Provide 1-2 key actionable troubleshooting steps for the agent here.)
+
+        Base your analysis on this data:
+        ${JSON.stringify(summary, null, 2)}
+    `;
+  }, []);
+
+  const fetchMobileInsights = useCallback(async (currentCustomerData: MobileCustomerData, currentImsiData: ImsiData) => {
+    setIsGeneratingMobileInsights(true);
+    setMobileAiInsightsError(null);
+    setMobileAiInsights('');
+
+    try {
+        if (typeof process === 'undefined' || !process.env || !process.env.API_KEY) {
+            setMobileAiInsightsError("Funzionalità AI non disponibile in questo ambiente.");
+            setIsGeneratingMobileInsights(false);
+            return;
+        }
+
+        // Fix: Correctly import GoogleGenAI
+        const { GoogleGenAI } = await import('@google/genai');
+        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+        const prompt = generateMobilePrompt(currentCustomerData, currentImsiData);
+
+        // Fix: Use the correct method to generate content
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: prompt,
+        });
+
+        // Fix: Use the .text accessor to get the response text
+        setMobileAiInsights(response.text);
+
+    } catch (e) {
+        console.error("Error fetching mobile AI insights:", e);
+        setMobileAiInsightsError("Impossibile generare gli insights. Riprova più tardi.");
+    } finally {
+        setIsGeneratingMobileInsights(false);
+    }
+  }, [generateMobilePrompt]);
+
+  useEffect(() => {
+    if (mobileCustomerData && activeImsiData && serviceType === 'mobile') {
+        fetchMobileInsights(mobileCustomerData, activeImsiData);
+    } else {
+        setMobileAiInsights('');
+        setMobileAiInsightsError(null);
+    }
+  }, [mobileCustomerData, activeImsiData, fetchMobileInsights, serviceType]);
+
+
+  const fetchFixedData = useCallback(async (accountId: string, range: TimeRange, isNewSearch: boolean) => {
+    setIsLoading(true);
+    if (isNewSearch) {
+      setCustomerData(null);
+      setActiveLineIndex(0);
+    }
+    try {
+        const data = await generateMockData(accountId, range);
+        setCustomerData(data);
+    } catch (error) {
+        console.error("Failed to fetch fixed data:", error);
+        // Here you would set an error state to show a message to the user
+    } finally {
+        setIsLoading(false);
+    }
+  }, []);
+
+  const fetchMobileData = useCallback((accountId: string, range: TimeRange, isNewSearch: boolean) => {
+    setIsLoading(true);
+    if (isNewSearch) {
+      setMobileCustomerData(null);
+      setActiveImsiIndex(0);
+    }
+    setTimeout(() => {
+      setMobileCustomerData(generateMobileMockData(accountId, range));
+      setIsLoading(false);
+    }, 1000);
+  }, []);
+
+
+  const handleSearch = (accountId: string) => {
+    if (serviceType === 'fixed') {
+      fetchFixedData(accountId, selectedRange, true);
+    } else if (serviceType === 'mobile') {
+      fetchMobileData(accountId, selectedRange, true);
+    }
+    setHasSearched(true);
+    setPreviousServiceType(null); // A new search clears the 'back' history
+  };
+
+  const handleRangeChange = (range: TimeRange) => {
+    setSelectedRange(range);
+    if (serviceType === 'fixed' && customerData) {
+      fetchFixedData(customerData.info.accountId, range, false);
+    } else if (serviceType === 'mobile' && mobileCustomerData) {
+      fetchMobileData(mobileCustomerData.info.accountId, range, false);
+    }
+  };
+
+  const handleNavigateToIssue = (tab: AllTabs, lineIndex: number) => {
+    if (serviceType === 'fixed') {
+        if (lineIndex !== -1 && lineIndex !== activeLineIndex) {
+            setActiveLineIndex(lineIndex);
+        }
+        setActiveFixedTab(tab as Tab);
+    } else if (serviceType === 'mobile') {
+        if (lineIndex !== -1 && lineIndex !== activeImsiIndex) {
+            setActiveImsiIndex(lineIndex);
+        }
+        setActiveMobileTab(tab as MobileTab);
+    }
+  };
+
+  const handleBackToServiceSelection = () => {
+    setServiceType(null);
+    setHasSearched(false);
+    setCustomerData(null);
+    setMobileCustomerData(null);
+    setActiveLineIndex(0);
+    setActiveImsiIndex(0);
+    setActiveFixedTab('Riepilogo');
+    setActiveMobileTab('Riepilogo');
+    setPreviousServiceType(null);
+  };
+
+  const handleServiceChange = (newServiceType: 'fixed' | 'mobile') => {
+    if (serviceType === newServiceType) return;
+    setPreviousServiceType(serviceType);
+    setServiceType(newServiceType);
+    setHasSearched(false);
+    setActiveFixedTab('Riepilogo');
+    setActiveMobileTab('Riepilogo');
+  };
+
+  const handleBack = () => {
+    if (previousServiceType) {
+        setServiceType(previousServiceType);
+        setHasSearched(true);
+        setPreviousServiceType(null);
+    } else {
+        handleBackToServiceSelection();
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setIsLogoutModalOpen(false);
+    // Reset all other state to ensure a clean login screen
+    setServiceType(null);
+    setHasSearched(false);
+    setCustomerData(null);
+    setMobileCustomerData(null);
+    setActiveLineIndex(0);
+    setActiveImsiIndex(0);
+    setActiveFixedTab('Riepilogo');
+    setActiveMobileTab('Riepilogo');
+    setPreviousServiceType(null);
+  };
+  
+  const renderLoading = () => (
+    <div className="flex items-center justify-center h-full">
+        <div className="text-center">
+            <Loader2 className="h-12 w-12 text-primary-600 dark:text-primary-400 animate-spin mx-auto" strokeWidth={2}/>
+            <p className="mt-4 text-lg font-medium text-gray-800 dark:text-gray-200">
+                Caricamento dati cliente...
+            </p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+                Un momento, stiamo recuperando le informazioni.
+            </p>
+        </div>
+    </div>
+  );
+
+  if (!isAuthenticated) {
+    return <SignIn onLoginSuccess={() => setIsAuthenticated(true)} />;
+  }
+
+  if (!serviceType) {
+    return <ServiceTypeSelector onSelect={setServiceType} />;
+  }
+
+  if (!hasSearched) {
+    return <CenteredSearch onSearch={handleSearch} onBack={handleBack} serviceType={serviceType} />;
+  }
+  
+  return (
+    <div className="relative min-h-screen w-full font-sans bg-gray-50 dark:bg-gray-950 text-gray-800 dark:text-gray-200">
+      <div className="relative z-10 flex h-screen">
+        {(serviceType === 'fixed' || serviceType === 'mobile') && (
+            <Sidebar 
+                activeTab={serviceType === 'fixed' ? activeFixedTab : activeMobileTab} 
+                onTabChange={(tab: AllTabs) => {
+                    if (serviceType === 'fixed') setActiveFixedTab(tab as Tab);
+                    else setActiveMobileTab(tab as MobileTab);
+                }}
+                onLogoClick={handleBackToServiceSelection} 
+                navItems={serviceType === 'fixed' ? fixedNavItems : mobileNavItems}
+                serviceType={serviceType}
+                onServiceChange={handleServiceChange}
+                onLogoutClick={() => setIsLogoutModalOpen(true)}
+            />
+        )}
+        <main className="flex-1 flex flex-col overflow-hidden">
+          <Header
+            customerInfo={customerData?.info || mobileCustomerData?.info}
+            onSearch={handleSearch}
+            selectedRange={selectedRange}
+            onRangeChange={handleRangeChange}
+            isLoading={isLoading}
+            criticalIssues={issuesForHeader}
+            onNavigateToIssue={handleNavigateToIssue}
+            numberOfLines={customerData?.lines.length ?? 0}
+          />
+          
+          {serviceType === 'fixed' && customerData && customerData.lines.length > 1 && (
+            <TechSelector 
+                lines={customerData.lines}
+                activeLineIndex={activeLineIndex}
+                onLineChange={setActiveLineIndex}
+            />
+          )}
+
+          <div ref={mainContentRef} className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+             {serviceType === 'fixed' && (
+                isLoading && !customerData ? renderLoading() : (
+                  customerData && activeLineData && (
+                    <Dashboard 
+                      customerInfo={customerData.info}
+                      lineData={activeLineData}
+                      ticketData={customerData.tickets}
+                      activeTab={activeFixedTab} 
+                      onTabChange={setActiveFixedTab}
+                      isLoading={isLoading}
+                      aiInsights={aiInsights}
+                      isGeneratingInsights={isGeneratingInsights}
+                      aiInsightsError={aiInsightsError}
+                      onRefreshInsights={() => customerData && activeLineData && fetchInsights(customerData, activeLineData)}
+                    />
+                  )
+                )
+             )}
+             {serviceType === 'mobile' && (
+                isLoading && !mobileCustomerData ? renderLoading() : (
+                    mobileCustomerData && activeImsiData && (
+                        <MobileDashboard 
+                            customerData={mobileCustomerData}
+                            activeImsiIndex={activeImsiIndex}
+                            onImsiChange={setActiveImsiIndex}
+                            isLoading={isLoading}
+                            activeTab={activeMobileTab}
+                            onTabChange={setActiveMobileTab}
+                            aiInsights={mobileAiInsights}
+                            isGeneratingInsights={isGeneratingMobileInsights}
+                            aiInsightsError={mobileAiInsightsError}
+                            onRefreshInsights={() => mobileCustomerData && activeImsiData && fetchMobileInsights(mobileCustomerData, activeImsiData)}
+                        />
+                    )
+                )
+             )}
+          </div>
+        </main>
+      </div>
+      <LogoutModal 
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleLogout}
+      />
+    </div>
+  );
+};
+
+export default App;

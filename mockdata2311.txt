@@ -1,0 +1,4804 @@
+
+
+
+import React from 'react';
+// Fix: Add missing TicketData import
+// Fix: Removed `ReactNode` from the import below as it is not exported from `../types`.
+import type { CustomerData, HealthStatus, TimelinePoint, TimeseriesData, TimeRange, LineData, LinkSaturationChartData, LinkSaturationTrack, TableData, TableRow, ChartData, Kpi, StatusTimelineData, WifiDevice, BandSpecificData, TimelineData, MobileCustomerData, MobileAnagraficaData, ImsiData, DataVolumeData, VoiceTrafficData, VoicePerformanceData, GaugeKpi, CpeInfoDetail, TicketData, AnagraficaIdentifier } from '../types';
+import { HealthStatus as HealthStatusEnum, DiagnosticCode } from '../types';
+import ChampionsLeagueIcon from '../components/icons/ChampionsLeagueIcon';
+import SerieAIcon from '../components/icons/SerieAIcon';
+import { diagnosticInfo } from '../utils/diagnostics';
+
+const rawSaturationChainData = {
+    "schema": {
+      "fields": [
+        { "name": "Time", "type": "time" },
+        { "name": "sat", "type": "number", "labels": { "linkname": "bo-maserati-mfbba043 to bo-maserati-ne002(te0/0/25)" }},
+        { "name": "sat", "type": "number", "labels": { "linkname": "bo-maserati-mfnoq030 to bo-maserati-ne001(gigabitethernet0/3/1)" }},
+        { "name": "sat", "type": "number", "labels": { "linkname": "bo-maserati-ne001 to bo-maserati-mfnoq030(gigabitethernet5/0/1)" }},
+        { "name": "sat", "type": "number", "labels": { "linkname": "bo-maserati-ne002 to bo-maserati-mfbba043(gigabitethernet5/0/1)" }}
+      ]
+    },
+    "data": {
+      "values": [
+        [ 1729202400000, 1729202700000, 1729359000000, 1729359300000, 1729359600000, 1729443000000, 1729443300000, 1729443600000, 1729443900000, 1729444200000, 1729444500000, 1729444800000, 1729445100000, 1729445400000, 1729445700000, 1729446000000, 1729446300000, 1729446600000, 1729446900000, 1729447200000, 1729447500000, 1729447800000, 1729448100000, 1729448400000, 1729448700000, 1729449000000, 1729449300000, 1729449600000, 1729449900000, 1729450200000, 1729533900000, 1729534200000, 1729619400000, 1729619700000, 1729620000000, 1729702500000, 1729702800000, 1729703100000, 1729703400000, 1729703700000, 1729704000000, 1729704300000, 1729704600000, 1729704900000, 1729705200000, 1729705500000, 1729705800000, 1729706100000, 1729706400000, 1729706700000, 1729707000000, 1729707300000, 1729707600000, 1729707900000, 1729708200000, 1729708500000, 1729708800000, 1729709100000, 1729709400000, 1729709700000, 1729710000000, 1729710300000, 1729893600000, 1729893900000],
+        [ 0, 0, null, null, null, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, null, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        [ 0, 0, 1, 0, null, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, null, null, null, null, null, null, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        [ 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, null, null, null, null, null, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        [ 0, 0, null, null, null, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, null, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]
+      ]
+    }
+};
+
+const rawStreamingEventsData = [
+  {
+    "schema": { "fields": [{ "name": "evento" }, { "name": "partita" }, { "name": "inizio partita" }, { "name": "bitrate" }, { "name": "quality" }] },
+    "data": { "values": [["Serie A"], ["Torino - Napoli"], [1729792800000], [4150806], ["HD"]] }
+  },
+  {
+    "schema": { "fields": [{ "name": "evento" }, { "name": "partita" }, { "name": "inizio partita" }, { "name": "bitrate" }, { "name": "quality" }] },
+    "data": { "values": [["Champions League"], ["Real Madrid - Juventus"], [1729274400000], [5230100], ["HD"]] }
+  },
+  {
+    "schema": { "fields": [{ "name": "evento" }, { "name": "partita" }, { "name": "inizio partita" }, { "name": "bitrate" }, { "name": "quality" }] },
+    "data": { "values": [["Serie A"], ["Milan - Inter"], [1729191000000], [3980450], ["HD"]] }
+  },
+  {
+    "schema": { "fields": [{ "name": "evento" }, { "name": "partita" }, { "name": "inizio partita" }, { "name": "bitrate" }, { "name": "quality" }] },
+    "data": { "values": [["Serie A"], ["Roma - Lazio"], [1728586200000], [1550900], ["SD"]] }
+  },
+  {
+    "schema": { "fields": [{ "name": "evento" }, { "name": "partita" }, { "name": "inizio partita" }, { "name": "bitrate" }, { "name": "quality" }] },
+    "data": { "values": [["Champions League"], ["Barcelona - Bayern Munich"], [1728500000000], [5950000], ["HD"]] }
+  }
+];
+
+const rawIncidentsData = {
+    "schema": {
+        "fields": [
+            { "name": "id" }, { "name": "apparati" }, { "name": "tech" },
+            { "name": "area" }, { "name": "data_start" }, { "name": "data_end" },
+            { "name": "durata_minuti" }, { "name": "durata_ore" }
+        ]
+    },
+    "data": {
+        "values": [
+            [76985, 77102, 77234], // id
+            ["961062/89", "543210/12", "123456/78"], // apparati
+            ["VULA", "GPON", "ADSL"], // tech
+            ["SUD", "NORD", "CENTRO"], // area
+            [1761991980000, 1761901980000, 1761555180000], // data_start (Nov 2, Nov 1, Oct 28 2025)
+            [1761995580000, 1761905580000, 1761562380000], // data_end
+            [60.0, 60.0, 120.0], // durata_minuti
+            [1.0, 1.0, 2.0]  // durata_ore
+        ]
+    }
+};
+
+const rawTicketData = {
+    schema: {
+        fields: [
+            { name: "data_apertura" }, { name: "data_chiusura" }, { name: "data_ultima_modifica" },
+            { name: "ticket_id" }, { name: "caseid" }, { name: "stato" }, { name: "tipologia_prb" },
+            { name: "categoria_prb" }, { name: "sottocategoria_prb" }, { name: "carattere_del_problema" },
+            { name: "codice_chiusura" }, { name: "sorgente" }, { name: "caratterizzazione" }
+        ]
+    },
+    "data": {
+        "values": [
+            [1729708800000, 1729622400000, 1729276800000, 1728672000000, 1727558400000], // data_apertura
+            [null, 1729708800000, 1729536000000, 1728758400000, 1727644800000], // data_chiusura
+            [1729795200000, 1729708800000, 1729363200000, 1728758400000, 1727644800000], // data_ultima_modifica
+            ["TTS-00987", "TTS-00951", "TTS-00912", "TTS-00850", "TTS-00799"], // ticket_id
+            ["CAS-12345-ABC", "CAS-12300-DEF", "CAS-12250-GHI", "CAS-12100-JKL", "CAS-12005-MNO"], // caseid
+            ["Aperto", "Chiuso", "Chiuso", "Chiuso", "Chiuso"], // stato
+            ["Guasto", "Guasto", "Commerciale", "Guasto", "Amministrativo"], // tipologia_prb
+            ["Navigazione", "Navigazione", "Contratto", "Connessione", "Fatturazione"], // categoria_prb
+            ["Lentezza", "Disconnessioni", "Cambio Piano", "Assenza Portante", "Importo errato"], // sottocategoria_prb
+            ["Prestazioni", "Stabilità", "Variazione Offerta", "Fisico", "Contabile"], // carattere_del_problema
+            [null, "Risolto con intervento", "Bonifica Rete", "Bonifica Rete", "Nota di credito emessa"], // codice_chiusura
+            ["CRM", "App", "Telefono", "Web", "Email"], // sorgente
+            ["Cliente", "Rete", "Cliente", "Rete", "Commerciale"] // caratterizzazione
+        ]
+    }
+};
+
+// --- Helper Functions ---
+
+const fetchAnagraficaData = async (accountId: string): Promise<{ [key: string]: string | null }> => {
+    try {
+        const response = await fetch(`http://127.0.0.1:8000/api/anagrafica/${accountId}`);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                throw new Error(`Customer with Account ID ${accountId} not found.`);
+            }
+            throw new Error(`Failed to fetch data. Status: ${response.status}`);
+        }
+        
+        const rawData = await response.json();
+        const formattedData: { [key: string]: string | null } = {};
+
+        if (rawData.schema && rawData.data && Array.isArray(rawData.data.values)) {
+            const fields = rawData.schema.fields.map((field: { name: string }) => field.name.toLowerCase());
+            const values = rawData.data.values;
+
+            fields.forEach((fieldName: string, index: number) => {
+                if (values[index] && values[index].length > 0) {
+                    formattedData[fieldName] = values[index][0];
+                } else {
+                    formattedData[fieldName] = null;
+                }
+            });
+            return formattedData;
+        }
+
+        Object.keys(rawData).forEach(key => {
+            formattedData[key.toLowerCase()] = rawData[key];
+        });
+        return formattedData;
+        
+    } catch (error) {
+        console.error("Error fetching anagrafica data:", error);
+        throw error;
+    }
+};
+
+// Simple hash function for pseudo-randomness based on a string seed
+const simpleHash = (str: string): number => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = (hash << 5) - hash + char;
+    hash |= 0; // Convert to 32bit integer
+  }
+  return Math.abs(hash);
+};
+
+// Generates a random number in a range, with a seed
+const seededRandom = (seed: number, min: number, max: number): number => {
+  const pseudoRandom = parseFloat('0.' + Math.sin(seed).toString().substr(6));
+  return pseudoRandom * (max - min) + min;
+};
+
+const getRandomStatus = (seed: number): HealthStatus => {
+  const rand = seededRandom(seed, 0, 1);
+  if (rand < 0.05) return HealthStatusEnum.Critical;
+  if (rand < 0.20) return HealthStatusEnum.Warning;
+  return HealthStatusEnum.Healthy;
+};
+
+// --- Timeseries Data Generators ---
+
+const generateTimeseries = (range: TimeRange, key: string, min: number, max: number, seed: string, isSmooth: boolean = false): TimeseriesData[] => {
+  const data: TimeseriesData[] = [];
+  const diffDays = Math.ceil((range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24));
+  const numPoints = diffDays <= 1 ? 24 : diffDays; // Hourly for single day, daily for multi-day
+
+  let lastValue = seededRandom(simpleHash(seed + key), min, max);
+
+  for (let i = 0; i < numPoints; i++) {
+    const time = new Date(range.start.getTime() + (i * (range.end.getTime() - range.start.getTime())) / (numPoints - 1));
+    let value: number;
+
+    if (isSmooth) {
+      const change = seededRandom(simpleHash(seed + key + i), - (max - min) / 10, (max - min) / 10);
+      value = Math.max(min, Math.min(max, lastValue + change));
+      lastValue = value;
+    } else {
+      value = seededRandom(simpleHash(seed + key + i), min, max);
+    }
+
+    const timeLabel = numPoints === 24
+      ? time.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+      : time.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+      
+    const tooltipTime = time.toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+
+    data.push({
+      time: timeLabel,
+      tooltipTime,
+      [key]: parseFloat(value.toFixed(2)),
+    });
+  }
+  return data;
+};
+
+const generateStackedTimeseries = (
+    range: TimeRange,
+    keys: string[],
+    min: number,
+    max: number,
+    seed: string
+): TimeseriesData[] => {
+    const data: TimeseriesData[] = [];
+    const diffDays = Math.max(1, Math.ceil((range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24)));
+    const numPoints = diffDays;
+
+    for (let i = 0; i < numPoints; i++) {
+        const time = new Date(range.start.getTime() + i * (1000 * 60 * 60 * 24));
+        const timeLabel = time.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+        const tooltipTime = time.toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+
+        const point: TimeseriesData = { time: timeLabel, tooltipTime };
+        
+        let total = 0;
+        const values: number[] = [];
+        for(let k=0; k < keys.length; k++) {
+            const val = seededRandom(simpleHash(seed + keys[k] + i), min, max);
+            values.push(val);
+            total += val;
+        }
+
+        keys.forEach((key, index) => {
+            // Distribute a total random value across the keys
+            const keyTotal = seededRandom(simpleHash(seed + i), 100, 500);
+            point[key] = Math.round(seededRandom(simpleHash(seed + key + i), min, max));
+        });
+
+        data.push(point);
+    }
+    return data;
+};
+
+const generateSyncSpeedData = (range: TimeRange, technology: 'GPON' | 'ADSL', seed: string): TimeseriesData[] => {
+    const data: TimeseriesData[] = [];
+    const diffDays = Math.ceil((range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24));
+    const numPoints = diffDays <= 1 ? 24 : diffDays; // Hourly for single day, daily for multi-day
+
+    const [downMin, downMax, upMin, upMax] = technology === 'GPON'
+        ? [2450, 2500, 980, 1000] // GPON speeds in Mbps
+        : [15, 20, 0.8, 1]; // ADSL speeds in Mbps
+
+    for (let i = 0; i < numPoints; i++) {
+        const time = new Date(range.start.getTime() + (i * (range.end.getTime() - range.start.getTime())) / (numPoints - 1));
+        
+        const timeLabel = numPoints === 24
+          ? time.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+          : time.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+          
+        const tooltipTime = time.toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+
+        data.push({
+            time: timeLabel,
+            tooltipTime,
+            downstream: parseFloat(seededRandom(simpleHash(seed + 'down_speed' + i), downMin, downMax).toFixed(2)),
+            upstream: parseFloat(seededRandom(simpleHash(seed + 'up_speed' + i), upMin, upMax).toFixed(2)),
+        });
+    }
+    return data;
+};
+
+
+// A new function to generate hourly data, sampled for longer time ranges to keep it performant
+const generateSampledHourlyTimeseries = (range: TimeRange, key: string, min: number, max: number, seed: string, isSmooth: boolean = false): TimeseriesData[] => {
+  const data: TimeseriesData[] = [];
+  const totalHours = Math.ceil((range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60));
+  
+  // Cap number of points for performance, using 168 points (a week of hourly data) as a reasonable max
+  const numPoints = Math.min(totalHours, 168);
+  const intervalMs = (range.end.getTime() - range.start.getTime()) / (numPoints > 1 ? numPoints - 1 : 1);
+
+  let lastValue = seededRandom(simpleHash(seed + key), min, max);
+
+  for (let i = 0; i < numPoints; i++) {
+    const time = new Date(range.start.getTime() + (i * intervalMs));
+    let value: number;
+
+    if (isSmooth) {
+      const change = seededRandom(simpleHash(seed + key + i), - (max - min) / 10, (max - min) / 10);
+      value = Math.max(min, Math.min(max, lastValue + change));
+      lastValue = value;
+    } else {
+      value = seededRandom(simpleHash(seed + key + i), min, max);
+    }
+    
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+
+    let timeLabel;
+    if (diffDays <= 2) { // For 1-2 days, show HH:mm
+         timeLabel = time.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    } else { // For more than 2 days, show dd/MMM
+        timeLabel = time.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+    }
+
+    const tooltipTime = time.toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+
+    data.push({
+      time: timeLabel,
+      tooltipTime,
+      [key]: parseFloat(value.toFixed(2)),
+    });
+  }
+  return data;
+};
+
+const generateFixedIntervalTimeseries = (range: TimeRange, key: string, min: number, max: number, seed: string, intervalMinutes: number, isSmooth: boolean = false): TimeseriesData[] => {
+  const data: TimeseriesData[] = [];
+  const startTime = range.start.getTime();
+  const endTime = range.end.getTime();
+  const intervalMs = intervalMinutes * 60 * 1000;
+  const numPoints = Math.floor((endTime - startTime) / intervalMs);
+  
+  // Cap number of points for performance
+  const maxPoints = 300; 
+  const effectiveNumPoints = Math.min(numPoints, maxPoints);
+  const effectiveIntervalMs = (endTime - startTime) / (effectiveNumPoints > 1 ? effectiveNumPoints - 1 : 1);
+
+  let lastValue = seededRandom(simpleHash(seed + key), min, max / 2); // Start from a reasonable point
+
+  for (let i = 0; i < effectiveNumPoints; i++) {
+    const time = new Date(startTime + (i * effectiveIntervalMs));
+    let value: number;
+
+    if (isSmooth) {
+      // Tendency to move towards the middle of the range (mean reversion)
+      const pull = (max / 2 - lastValue) * 0.05;
+      
+      // Standard random fluctuation
+      const change = seededRandom(simpleHash(seed + key + i), -max / 15, max / 15);
+      
+      // Introduce occasional large spikes (5% chance)
+      const isSpike = seededRandom(simpleHash(seed + "spike" + i), 0, 1) > 0.95;
+      const spike = isSpike ? seededRandom(simpleHash(seed + "spikeval" + i), max * 0.5, max * 1.2) : 0;
+
+      value = lastValue + pull + change + spike;
+      
+      // Ensure value doesn't go below the minimum
+      value = Math.max(min, value);
+      lastValue = value;
+    } else {
+      value = seededRandom(simpleHash(seed + key + i), min, max);
+    }
+    
+    const diffDays = (endTime - startTime) / (1000 * 60 * 60 * 24);
+
+    let timeLabel;
+    if (diffDays <= 2) { // For 1-2 days, show HH:mm
+         timeLabel = time.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    } else { // For more than 2 days, show dd/MMM
+        timeLabel = time.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+    }
+
+    const tooltipTime = time.toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+
+    data.push({
+      time: timeLabel,
+      tooltipTime,
+      [key]: parseFloat(value.toFixed(2)),
+    });
+  }
+  return data;
+};
+
+const generateDailyTimeseries = (range: TimeRange, key: string, min: number, max: number, seed: string): TimeseriesData[] => {
+  const data: TimeseriesData[] = [];
+  const diffDays = Math.max(1, Math.ceil((range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24)));
+  const numPoints = diffDays;
+
+  for (let i = 0; i < numPoints; i++) {
+    const time = new Date(range.start.getTime() + i * (1000 * 60 * 60 * 24));
+    const timeLabel = time.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+    const tooltipTime = time.toLocaleString('it-IT', { dateStyle: 'medium' });
+
+    const value = seededRandom(simpleHash(seed + key + i), min, max);
+    
+    data.push({
+      time: timeLabel,
+      tooltipTime,
+      [key]: parseFloat(value.toFixed(2)),
+    });
+  }
+  return data;
+};
+
+const generateSixHourIntervalTimeseries = (range: TimeRange, key: string, min: number, max: number, seed: string): TimeseriesData[] => {
+  const data: TimeseriesData[] = [];
+  const startTime = range.start.getTime();
+  const endTime = range.end.getTime();
+  const intervalMs = 6 * 60 * 60 * 1000; // 6 hours
+  
+  if (endTime <= startTime) return [];
+
+  const numPoints = Math.max(1, Math.floor((endTime - startTime) / intervalMs));
+  
+  const maxPoints = 120; // Cap at 30 days of data
+  const effectiveNumPoints = Math.min(numPoints, maxPoints);
+  const effectiveIntervalMs = (endTime - startTime) / (effectiveNumPoints > 1 ? effectiveNumPoints - 1 : 1);
+
+  for (let i = 0; i < effectiveNumPoints; i++) {
+    const time = new Date(startTime + (i * effectiveIntervalMs));
+    const value = seededRandom(simpleHash(seed + key + i), min, max);
+
+    const diffDays = (endTime - startTime) / (1000 * 60 * 60 * 24);
+
+    let timeLabel;
+    if (diffDays <= 2) { // For 1-2 days, show HH:mm
+         timeLabel = time.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    } else { // For more than 2 days, show dd/MMM
+        timeLabel = time.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+    }
+
+    const tooltipTime = time.toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+
+    data.push({
+      time: timeLabel,
+      tooltipTime,
+      [key]: parseFloat(value.toFixed(2)),
+    });
+  }
+  return data;
+};
+
+// --- Saturation Chain Data Parser ---
+
+const parseSaturationChainData = (rawData: typeof rawSaturationChainData, range: TimeRange): LinkSaturationChartData => {
+    const tracks: LinkSaturationTrack[] = [];
+
+    // Skip the first field which is 'Time'
+    for (let i = 1; i < rawData.schema.fields.length; i++) {
+        const field = rawData.schema.fields[i];
+        const linkname = field.labels?.linkname || `Link ${i}`;
+        const data: { time: number, status: HealthStatus }[] = [];
+
+        rawData.data.values[0].forEach((timestamp, index) => {
+            const saturationValue = rawData.data.values[i][index];
+            if (saturationValue !== null) {
+                data.push({
+                    time: timestamp as number,
+                    status: saturationValue === 1 ? HealthStatusEnum.Critical : HealthStatusEnum.Healthy
+                });
+            }
+        });
+        tracks.push({ name: linkname, data });
+    }
+
+    return {
+        id: 'saturationChain',
+        name: 'Catena di Saturazione',
+        description: "Visualizzazione end-to-end dello stato di saturazione dei link di rete.",
+        tracks,
+        startTime: range.start.getTime(),
+        endTime: range.end.getTime(),
+    };
+};
+
+// --- Streaming Events Table Parser ---
+
+const parseStreamingEvents = (rawData: typeof rawStreamingEventsData): TableData => {
+  // ✅ Handle empty array or null/undefined
+  if (!rawData || rawData.length === 0) {
+    return {
+      id: 'streaming_events',
+      name: 'Eventi Streaming Rilevati',
+      description: 'Elenco degli eventi di streaming visualizzati dal cliente, identificato dall\'algoritmo di streaming.',
+      headers: ['Evento', 'Partita', 'Data', 'Bitrate (kbps)', 'Qualità'],
+      rows: [],
+    };
+  }
+
+  const rows: TableRow[] = rawData.map((eventData, index) => {
+    const values = eventData.data.values;
+    const inizioPartitaTimestamp = values[2][0] as number;
+    const inizioPartitaDate = new Date(inizioPartitaTimestamp);
+    
+    // Add 2 hours for game duration
+    const finePartitaDate = new Date(inizioPartitaTimestamp + 2 * 60 * 60 * 1000);
+
+    const formatTime = (date: Date) => date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const formatDate = (date: Date) => date.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+    
+    const formattedDate = `${formatDate(inizioPartitaDate)}, ${formatTime(inizioPartitaDate)} - ${formatTime(finePartitaDate)}`;
+
+    return {
+      'evento': React.createElement('div', { className: "flex items-center gap-2" },
+        values[0][0] === "Serie A" ? React.createElement(SerieAIcon, { className: "h-6 w-6" }) : React.createElement(ChampionsLeagueIcon, { className: "h-6 w-6" }),
+        React.createElement('span', null, values[0][0])
+      ),
+      'partita': values[1][0],
+      'data': formattedDate,
+      'bitrate (kbps)': (parseInt(values[3][0] as string, 10) / 1000).toFixed(0),
+      'qualità': React.createElement('span', {
+         className: `px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${values[4][0] === 'HD' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'}`
+        },
+        values[4][0]
+      ),
+    };
+  });
+
+
+
+  return {
+    id: 'streaming_events',
+    name: 'Eventi Streaming Rilevati',
+    description: 'Elenco degli eventi di streaming visualizzati dal cliente, identificato dall’algoritmo di streaming.',
+    headers: ['Evento', 'Partita', 'Data', 'Bitrate (kbps)', 'Qualità'],
+    rows,
+  };
+};
+
+const parseIncidentsTable = (rawData: typeof rawIncidentsData): TableData => {
+    const rows: TableRow[] = [];
+    
+    // ✅ Controlla se ci sono dati
+    if (!rawData.data.values || rawData.data.values.length === 0) {
+        console.log('⚠️ Nessun dato incidenti da parsare');
+        return {
+            id: 'incident_history',
+            name: 'Incidenti di Rete',
+            description: 'Elenco degli incidenti di rete che hanno potenzialmente impattato il servizio.',
+            headers: ['Data', 'ID', 'Apparato', 'Area', 'Durata (minuti)'],
+            rows: []
+        };
+    }
+    
+    // ✅ Controlla se ci sono incidenti (prima colonna vuota = nessun dato)
+    const numIncidents = rawData.data.values[0]?.length || 0;
+    
+    if (numIncidents === 0) {
+        console.log('⚠️ Nessun incidente trovato nei dati');
+        return {
+            id: 'incident_history',
+            name: 'Incidenti di Rete',
+            description: 'Elenco degli incidenti di rete che hanno potenzialmente impattato il servizio.',
+            headers: ['Data', 'ID', 'Apparato', 'Area', 'Durata (minuti)'],
+            rows: []
+        };
+    }
+
+    for (let i = 0; i < numIncidents; i++) {
+        const startDate = new Date(rawData.data.values[4][i]);
+        const formattedDate = startDate.toLocaleString('it-IT', {
+            day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        
+        rows.push({
+            'data': formattedDate,
+            'id': rawData.data.values[0][i],
+            'apparato': rawData.data.values[1][i],
+            'area': rawData.data.values[3][i],
+            'durata (minuti)': (rawData.data.values[6][i] as number).toFixed(0),
+        });
+    }
+
+    return {
+        id: 'incident_history',
+        name: 'Incidenti di Rete',
+        description: 'Elenco degli incidenti di rete che hanno potenzialmente impattato il servizio.',
+        headers: ['Data', 'ID', 'Apparato', 'Area', 'Durata (minuti)'],
+        rows,
+    };
+};
+// --- Ticket Table Parser ---
+
+const parseTicketData = (rawData: typeof rawTicketData): TableData => {
+    const rows: TableRow[] = [];
+    const numTickets = rawData.data.values[0].length;
+
+    // Fix: Add explicit return type to function
+    const formatDate = (timestamp: number | null): string => {
+        if (timestamp === null) return '–';
+        return new Date(timestamp).toLocaleString('it-IT', {
+            day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+    };
+    
+    // Fix: Replace JSX with React.createElement to avoid syntax errors in .ts file
+    const getStatusChip = (status: string) => (
+        React.createElement('span', { className: `px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${status === 'Aperto' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}` }, status)
+    );
+
+    for (let i = 0; i < numTickets; i++) {
+        rows.push({
+            'ticket id': rawData.data.values[3][i],
+            'data apertura': formatDate(rawData.data.values[0][i] as number),
+            'data chiusura': formatDate(rawData.data.values[1][i] as number | null),
+            'stato': getStatusChip(rawData.data.values[5][i] as string),
+            'sottocategoria': rawData.data.values[8][i],
+        });
+    }
+
+    return {
+        id: 'ticket_history',
+        name: 'Storico Ticket',
+        description: 'Elenco dei ticket di supporto aperti dal cliente.',
+        headers: ['Ticket ID', 'Data Apertura', 'Data Chiusura', 'Stato', 'Sottocategoria'],
+        rows,
+    };
+};
+
+const generateCpeUnavailabilityTable = (range: TimeRange, seed: string): TableData => {
+    const rows: TableRow[] = [];
+    const numEvents = Math.round(seededRandom(simpleHash(seed + 'cpe_table_events_count'), 2, 8));
+    const eventTypes = ['Hardware Reboot', 'Software Reboot', 'Flap', 'Linit'];
+
+    for (let i = 0; i < numEvents; i++) {
+        const eventSeed = seed + 'cpe_table_event' + i;
+        const time = new Date(seededRandom(simpleHash(eventSeed + 'time'), range.start.getTime(), range.end.getTime()));
+        const type = eventTypes[simpleHash(eventSeed + 'type') % eventTypes.length];
+        
+        let n_hw_re = 0;
+        let n_sw_re = 0;
+        let n_flap = 0;
+        let n_init = 0;
+        let reportCount = Math.round(seededRandom(simpleHash(eventSeed + 'report'), 5, 30));
+
+        switch(type) {
+            case 'Hardware Reboot':
+                n_hw_re = Math.round(seededRandom(simpleHash(eventSeed + 'hw'), 1, 2));
+                break;
+            case 'Software Reboot':
+                n_sw_re = Math.round(seededRandom(simpleHash(eventSeed + 'sw'), 1, 3));
+                break;
+            case 'Flap':
+                n_flap = Math.round(seededRandom(simpleHash(eventSeed + 'flap'), 5, 20));
+                reportCount += n_flap; // Flaps usually generate more reports
+                break;
+            case 'Linit':
+                n_init = Math.round(seededRandom(simpleHash(eventSeed + 'init'), 1, 4));
+                break;
+        }
+
+        const year = time.getFullYear();
+        const month = (time.getMonth() + 1).toString().padStart(2, '0');
+        const day = time.getDate().toString().padStart(2, '0');
+        const hour = time.getHours().toString().padStart(2, '0');
+        const minute = time.getMinutes().toString().padStart(2, '0');
+        const formattedTs = `${year}-${month}-${day} ${hour}:${minute}`;
+
+        rows.push({
+            'data': formattedTs,
+            'disponibilità': seededRandom(simpleHash(eventSeed + 'disp'), 90, 99.8).toFixed(2),
+            'evento': type.replace(' Reboot', ''),
+            'n. report': reportCount,
+            'n. hw': n_hw_re,
+            'n. sw': n_sw_re,
+            'n. flap': n_flap,
+            'n. linit': n_init,
+        });
+    }
+    
+    // Sort by timestamp descending
+    rows.sort((a, b) => (b.data as string).localeCompare(a.data as string));
+
+    return {
+        id: 'cpe_unavailability_events',
+        name: 'Eventi di indisponibilità CPE',
+        description: 'Dettaglio degli eventi di indisponibilità registrati dal modem.',
+        headers: ['Data', 'Disponibilità', 'Evento', 'N. Report', 'N. Hw', 'N. Sw', 'N. Flap', 'N. Linit'],
+        rows,
+    };
+};
+// --- API Fetch Functions ---
+
+interface DisserviziResponse {
+    account_id: string;
+    secondi_disservizio: number;
+    minuti_disservizio: number;
+    start_time: string;
+    end_time: string;
+}
+
+const fetchDisservizi = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<number> => {
+    try {
+        // Converti Date objects in ISO strings
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/disservizi/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun disservizio trovato per account ${accountId}`);
+                return 0; // Nessun disservizio = 0 minuti
+            }
+            throw new Error(`Failed to fetch disservizi. Status: ${response.status}`);
+        }
+        
+        const data: DisserviziResponse = await response.json();
+        
+        console.log(
+            `Disservizi per ${accountId}: ${data.minuti_disservizio} minuti ` +
+            `(${data.secondi_disservizio} secondi)`
+        );
+        
+        return data.minuti_disservizio;
+        
+    } catch (error) {
+        console.error("Error fetching disservizi data:", error);
+        // In caso di errore, ritorna un valore di fallback
+        // Potresti voler gestire questo in modo diverso (es. throw error)
+        return 0;
+    }
+};
+
+interface SaturazioneResponse {
+    account_id: string;
+    minuti_saturazione: number;
+    start_date: string;
+    end_date: string;
+}
+
+const fetchSaturazione = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<number> => {
+    try {
+        // Converti Date objects in ISO strings
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/saturazione/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessuna saturazione trovata per account ${accountId}`);
+                return 0; // Nessuna saturazione = 0 minuti
+            }
+            throw new Error(`Failed to fetch saturazione. Status: ${response.status}`);
+        }
+        
+        const data: SaturazioneResponse = await response.json();
+        
+        console.log(
+            `Saturazione per ${accountId}: ${data.minuti_saturazione} minuti`
+        );
+        
+        return data.minuti_saturazione;
+        
+    } catch (error) {
+        console.error("Error fetching saturazione data:", error);
+        // In caso di errore, ritorna un valore di fallback
+        return 0;
+    }
+};
+
+interface WifiScoreResponse {
+    account_id: string;
+    wifi_score: number | null;
+    has_data: boolean;
+    start_date: string;
+    end_date: string;
+}
+
+const fetchWifiScore = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<number> => {
+    try {
+        // Converti Date objects in ISO strings
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/wifi-score/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun WiFi Score trovato per account ${accountId}`);
+                // Fallback a un valore medio se non ci sono dati
+                return null;
+            }
+            throw new Error(`Failed to fetch WiFi Score. Status: ${response.status}`);
+        }
+        
+        const data: WifiScoreResponse = await response.json();
+        
+        // Se non ci sono dati disponibili, usa un fallback
+        if (!data.has_data || data.wifi_score === null) {
+            console.warn(
+                `Nessun dato WiFi disponibile per ${accountId}, ` +
+                `usando valore di fallback`
+            );
+            return null; // Valore medio di fallback
+        }
+        
+        console.log(
+            `WiFi Score per ${accountId}: ${data.wifi_score.toFixed(2)}/100`
+        );
+        
+        // Arrotonda a numero intero per coerenza con i KPI
+        return Math.round(data.wifi_score);
+        
+    } catch (error) {
+        console.error("Error fetching WiFi Score data:", error);
+        // In caso di errore, ritorna un valore medio
+        return null;
+    }
+};
+
+interface CpeAvailabilityResponse {
+    account_id: string;
+    availability_perc: number | null;
+    has_data: boolean;
+    start_date: string;
+    end_date: string;
+}
+
+const fetchCpeAvailability = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<number> => {
+    try {
+        // Converti Date objects in ISO strings
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/cpe-availability/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato di disponibilità CPE per account ${accountId}`);
+                // Fallback a un valore alto se non ci sono dati
+                return null;
+            }
+            throw new Error(`Failed to fetch CPE availability. Status: ${response.status}`);
+        }
+        
+        const data: CpeAvailabilityResponse = await response.json();
+        
+        // Se non ci sono dati disponibili, usa un fallback
+        if (!data.has_data || data.availability_perc === null) {
+            console.warn(
+                `Nessun dato di disponibilità CPE per ${accountId}, ` +
+                `usando valore di fallback`
+            );
+            return null; // Valore ottimistico di fallback
+        }
+        
+        console.log(
+            `Disponibilità CPE per ${accountId}: ${data.availability_perc.toFixed(2)}%`
+        );
+        
+        return data.availability_perc;
+        
+    } catch (error) {
+        console.error("Error fetching CPE availability data:", error);
+        // In caso di errore, ritorna un valore ottimistico
+        return null;
+    }
+};
+
+interface DisserviziTimelinePoint {
+    time: string;  // ISO timestamp
+    status: number;  // 0 = ok, 1 = disservizio
+}
+
+interface DisserviziTimelineResponse {
+    account_id: string;
+    timeline: DisserviziTimelinePoint[];
+    start_time: string;
+    end_time: string;
+}
+
+const fetchDisserviziTimeline = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<TimelinePoint[]> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/disservizi-timeline/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessuna timeline disservizi per account ${accountId}`);
+                // Se non ci sono dati, ritorna una timeline vuota (tutto ok)
+                return generateEmptyTimeline(range);
+            }
+            throw new Error(`Failed to fetch disservizi timeline. Status: ${response.status}`);
+        }
+        
+        const data: DisserviziTimelineResponse = await response.json();
+        
+        console.log(
+            `Timeline disservizi per ${accountId}: ${data.timeline.length} eventi`
+        );
+        
+        // Converti i dati API in formato TimelinePoint
+        return convertDisserviziTimelineToPoints(data.timeline, range);
+        
+    } catch (error) {
+        console.error("Error fetching disservizi timeline:", error);
+        // In caso di errore, ritorna una timeline vuota
+        return generateEmptyTimeline(range);
+    }
+};
+
+// Funzione helper per convertire i dati API in TimelinePoint[]
+const convertDisserviziTimelineToPoints = (
+    apiTimeline: DisserviziTimelinePoint[],
+    range: TimeRange
+): TimelinePoint[] => {
+    if (apiTimeline.length === 0) {
+        return generateEmptyTimeline(range);
+    }
+    
+    // Determina il numero di punti da visualizzare (96 per coerenza con il codice esistente)
+    const numPoints = 96;
+    const intervalMs = (range.end.getTime() - range.start.getTime()) / (numPoints - 1);
+    
+    // Crea array di TimelinePoint con campionamento uniforme
+    const timelinePoints: TimelinePoint[] = [];
+    
+    // Ordina gli eventi per timestamp
+    const sortedEvents = [...apiTimeline].sort((a, b) => 
+        new Date(a.time).getTime() - new Date(b.time).getTime()
+    );
+    
+    // Per ogni punto nella timeline, determina lo stato
+    for (let i = 0; i < numPoints; i++) {
+        const pointTime = new Date(range.start.getTime() + (i * intervalMs));
+        
+        // Trova lo stato al tempo pointTime
+        // Cerca l'ultimo evento prima o uguale a pointTime
+        let currentStatus = 0; // Default: servizio ok
+        
+        for (const event of sortedEvents) {
+            const eventTime = new Date(event.time).getTime();
+            if (eventTime <= pointTime.getTime()) {
+                currentStatus = event.status;
+            } else {
+                break; // Eventi futuri non ci interessano
+            }
+        }
+        
+        // Determina il label temporale
+        const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+        let timeLabel: string;
+        
+        if (diffDays <= 2) {
+            timeLabel = pointTime.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        } else {
+            timeLabel = pointTime.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+        }
+        
+        timelinePoints.push({
+            time: timeLabel,
+            status: currentStatus === 1 ? HealthStatusEnum.Critical : HealthStatusEnum.Healthy,
+            value: currentStatus === 1 ? 0 : 100, // 0 durante disservizio, 100 quando ok
+        });
+    }
+    
+    return timelinePoints;
+};
+
+// Funzione helper per generare una timeline vuota (tutto ok)
+const generateEmptyTimeline = (range: TimeRange): TimelinePoint[] => {
+    const numPoints = 96;
+    const intervalMs = (range.end.getTime() - range.start.getTime()) / (numPoints - 1);
+    const timelinePoints: TimelinePoint[] = [];
+    
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    for (let i = 0; i < numPoints; i++) {
+        const pointTime = new Date(range.start.getTime() + (i * intervalMs));
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointTime.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        } else {
+            timeLabel = pointTime.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+        }
+        
+        timelinePoints.push({
+            time: timeLabel,
+            status: HealthStatusEnum.Healthy,
+            value: 100,
+        });
+    }
+    
+    return timelinePoints;
+};
+
+interface RttDataPoint {
+    time: string;  // ISO timestamp
+    avg_rtt: number | null;
+}
+
+interface RttResponse {
+    account_id: string;
+    avg_rtt: number | null;
+    timeseries: RttDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+}
+
+interface RttData {
+    avgRtt: number;           // Media per il KPI
+    timeseries: TimeseriesData[];  // Dati per il chart
+}
+
+const fetchRtt = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<RttData> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/rtt/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato RTT per account ${accountId}`);
+                return {
+                    avgRtt: 20,
+                    timeseries: generateFallbackRttTimeseries(range)
+                };
+            }
+            throw new Error(`Failed to fetch RTT. Status: ${response.status}`);
+        }
+        
+        const data: RttResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(
+                `Nessun dato RTT disponibile per ${accountId}, ` +
+                `usando valori di fallback`
+            );
+            return {
+                avgRtt: 20,
+                timeseries: generateFallbackRttTimeseries(range)
+            };
+        }
+        
+        // Converti i dati API in formato TimeseriesData
+        const timeseries = convertRttToTimeseries(data.timeseries, range);
+        
+        console.log(
+            `RTT per ${accountId}: media ${data.avg_rtt?.toFixed(2)}ms, ` +
+            `${timeseries.length} punti`
+        );
+        
+        return {
+            avgRtt: data.avg_rtt ?? 20,
+            timeseries
+        };
+        
+    } catch (error) {
+        console.error("Error fetching RTT data:", error);
+        return {
+            avgRtt: 20,
+            timeseries: generateFallbackRttTimeseries(range)
+        };
+    }
+};
+
+// Funzione helper per convertire i dati API in TimeseriesData
+const convertRttToTimeseries = (
+    apiData: RttDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        // Formattazione label basata sulla durata del range
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            // Per 1-2 giorni, mostra HH:mm
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            // Per più di 2 giorni, mostra dd/MMM
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            rtt: point.avg_rtt !== null ? parseFloat(point.avg_rtt.toFixed(2)) : null
+        };
+    }).filter(point => point.rtt !== null); // Rimuovi punti senza dati
+};
+
+// Funzione helper per generare dati di fallback
+const generateFallbackRttTimeseries = (range: TimeRange): TimeseriesData[] => {
+    const seed = 'fallback_rtt';
+    return generateSampledHourlyTimeseries(range, 'rtt', 5, 40, seed, true);
+};
+
+interface PacketLossDataPoint {
+    time: string;  // ISO timestamp
+    packet_loss: number | null;
+}
+
+interface PacketLossResponse {
+    account_id: string;
+    avg_packet_loss: number | null;
+    timeseries: PacketLossDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+}
+
+interface PacketLossData {
+    avgPacketLoss: number;           // Media per il KPI
+    timeseries: TimeseriesData[];     // Dati per il chart
+}
+
+const fetchPacketLoss = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<PacketLossData> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/packet-loss/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato Packet Loss per account ${accountId}`);
+                return {
+                    avgPacketLoss: 0.1,
+                    timeseries: generateFallbackPacketLossTimeseries(range)
+                };
+            }
+            throw new Error(`Failed to fetch Packet Loss. Status: ${response.status}`);
+        }
+        
+        const data: PacketLossResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(
+                `Nessun dato Packet Loss disponibile per ${accountId}, ` +
+                `usando valori di fallback`
+            );
+            return {
+                avgPacketLoss: 0.1,
+                timeseries: generateFallbackPacketLossTimeseries(range)
+            };
+        }
+        
+        // Converti i dati API in formato TimeseriesData
+        const timeseries = convertPacketLossToTimeseries(data.timeseries, range);
+        
+        console.log(
+            `Packet Loss per ${accountId}: media ${data.avg_packet_loss?.toFixed(3)}%, ` +
+            `${timeseries.length} punti`
+        );
+        
+        return {
+            avgPacketLoss: data.avg_packet_loss ?? 0.1,
+            timeseries
+        };
+        
+    } catch (error) {
+        console.error("Error fetching Packet Loss data:", error);
+        return {
+            avgPacketLoss: 0.1,
+            timeseries: generateFallbackPacketLossTimeseries(range)
+        };
+    }
+};
+
+// Funzione helper per convertire i dati API in TimeseriesData
+const convertPacketLossToTimeseries = (
+    apiData: PacketLossDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        // Formattazione label basata sulla durata del range
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            // Per 1-2 giorni, mostra HH:mm
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            // Per più di 2 giorni, mostra dd/MMM
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            loss: point.packet_loss !== null ? parseFloat(point.packet_loss.toFixed(3)) : null
+        };
+    }).filter(point => point.loss !== null); // Rimuovi punti senza dati
+};
+
+// Funzione helper per generare dati di fallback
+const generateFallbackPacketLossTimeseries = (range: TimeRange): TimeseriesData[] => {
+    const seed = 'fallback_loss';
+    return generateSampledHourlyTimeseries(range, 'loss', 0, 0.5, seed);
+};
+
+interface TrafficDataPoint {
+    time: string;  // ISO timestamp
+    downstream_bitrate: number | null;
+}
+
+interface TrafficResponse {
+    account_id: string;
+    avg_downstream: number | null;
+    max_downstream: number | null;
+    timeseries: TrafficDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_points: number;
+}
+
+interface TrafficData {
+    avgDownstream: number;        // Media per statistiche
+    maxDownstream: number;        // Picco massimo
+    timeseries: TimeseriesData[]; // Dati per il chart
+}
+
+const fetchTraffic = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TrafficData> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/traffic/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato Traffic per account ${accountId}`);
+                return generateFallbackTrafficData(range, technology);
+            }
+            throw new Error(`Failed to fetch Traffic. Status: ${response.status}`);
+        }
+        
+        const data: TrafficResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(
+                `Nessun dato Traffic disponibile per ${accountId}, ` +
+                `usando valori di fallback`
+            );
+            return generateFallbackTrafficData(range, technology);
+        }
+        
+        // Converti i dati API in formato TimeseriesData
+        const timeseries = convertTrafficToTimeseries(data.timeseries, range);
+        
+        console.log(
+            `Traffic per ${accountId}: ` +
+            `media ${data.avg_downstream?.toFixed(2)}Mbps, ` +
+            `max ${data.max_downstream?.toFixed(2)}Mbps, ` +
+            `${timeseries.length} punti`
+        );
+        
+        return {
+            avgDownstream: data.avg_downstream ?? (technology === 'GPON' ? 400 : 10),
+            maxDownstream: data.max_downstream ?? (technology === 'GPON' ? 800 : 18),
+            timeseries
+        };
+        
+    } catch (error) {
+        console.error("Error fetching Traffic data:", error);
+        return generateFallbackTrafficData(range, technology);
+    }
+};
+
+// Funzione helper per convertire i dati API in TimeseriesData
+const convertTrafficToTimeseries = (
+    apiData: TrafficDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    // Se ci sono troppi punti (> 300), fai un resampling
+    let processedData = apiData;
+    if (apiData.length > 300) {
+        processedData = resampleTrafficData(apiData, 300);
+    }
+    
+    return processedData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        // Formattazione label basata sulla durata del range
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            // Per 1-2 giorni, mostra HH:mm
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            // Per più di 2 giorni, mostra dd/MMM
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            downstream: point.downstream_bitrate !== null 
+                ? parseFloat(point.downstream_bitrate.toFixed(2)) 
+                : null
+        };
+    }).filter(point => point.downstream !== null); // Rimuovi punti senza dati
+};
+
+// Funzione helper per resample dei dati (riduce il numero di punti)
+const resampleTrafficData = (
+    data: TrafficDataPoint[],
+    targetPoints: number
+): TrafficDataPoint[] => {
+    if (data.length <= targetPoints) return data;
+    
+    const resampled: TrafficDataPoint[] = [];
+    const step = Math.floor(data.length / targetPoints);
+    
+    for (let i = 0; i < data.length; i += step) {
+        // Prendi la media dei punti nel bucket
+        const bucket = data.slice(i, Math.min(i + step, data.length));
+        const validValues = bucket
+            .map(p => p.downstream_bitrate)
+            .filter(v => v !== null) as number[];
+        
+        if (validValues.length > 0) {
+            const avgValue = validValues.reduce((a, b) => a + b, 0) / validValues.length;
+            resampled.push({
+                time: bucket[0].time,
+                downstream_bitrate: avgValue
+            });
+        }
+    }
+    
+    return resampled;
+};
+
+// Funzione helper per generare dati di fallback
+const generateFallbackTrafficData = (
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): TrafficData => {
+    const seed = 'fallback_traffic';
+    const maxSpeed = technology === 'GPON' ? 800 : 18;
+    
+    return {
+        avgDownstream: maxSpeed * 0.5,
+        maxDownstream: maxSpeed,
+        timeseries: generateFixedIntervalTimeseries(
+            range, 
+            'downstream', 
+            0, 
+            maxSpeed, 
+            seed, 
+            15, 
+            true
+        )
+    };
+};
+
+// --- Volume Dati ---
+interface VolumeDataPoint {
+    time: string;  // ISO date
+    volume_gb: number | null;
+}
+
+interface VolumeResponse {
+    account_id: string;
+    total_volume_gb: number | null;
+    avg_daily_gb: number | null;
+    timeseries: VolumeDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_days: number;
+}
+
+const fetchVolume = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TimeseriesData[]> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/volume/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato Volume per account ${accountId}`);
+                return generateFallbackVolumeData(range, technology);
+            }
+            throw new Error(`Failed to fetch Volume. Status: ${response.status}`);
+        }
+        
+        const data: VolumeResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato Volume per ${accountId}`);
+            return generateFallbackVolumeData(range, technology);
+        }
+        
+        console.log(
+            `Volume per ${accountId}: totale ${data.total_volume_gb?.toFixed(2)}GB`
+        );
+        
+        // Converti in TimeseriesData
+        return data.timeseries.map(point => {
+            const pointDate = new Date(point.time);
+            const timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+            const tooltipTime = pointDate.toLocaleString('it-IT', { 
+                dateStyle: 'medium' 
+            });
+            
+            return {
+                time: timeLabel,
+                tooltipTime,
+                total: point.volume_gb !== null 
+                    ? parseFloat(point.volume_gb.toFixed(2)) 
+                    : null
+            };
+        }).filter(point => point.total !== null);
+        
+    } catch (error) {
+        console.error("Error fetching Volume data:", error);
+        return generateFallbackVolumeData(range, technology);
+    }
+};
+
+const generateFallbackVolumeData = (
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): TimeseriesData[] => {
+    const seed = 'fallback_volume';
+    return generateDailyTimeseries(
+        range, 
+        'total', 
+        technology === 'GPON' ? 15 : 2, 
+        technology === 'GPON' ? 75 : 8, 
+        seed
+    );
+};
+
+// --- Eventi Streaming ---
+interface StreamingEventsResponse {
+    account_id: string;
+    events: typeof rawStreamingEventsData;
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_events: number;
+}
+
+const fetchStreamingEvents = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<typeof rawStreamingEventsData> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/streaming-events/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun evento streaming per account ${accountId}`);
+                return [];
+            }
+            throw new Error(`Failed to fetch Streaming Events. Status: ${response.status}`);
+        }
+        
+        const data: StreamingEventsResponse = await response.json();
+        
+        if (!data.has_data || data.events.length === 0) {
+            console.warn(`Nessun evento streaming per ${accountId}`);
+            return [];
+        }
+        
+        console.log(
+            `Eventi streaming per ${accountId}: ${data.events.length} eventi`
+        );
+        
+        return data.events;
+        
+    } catch (error) {
+        console.error("Error fetching Streaming Events:", error);
+        return [];
+    }
+};
+
+interface SaturazioneStreamingResponse {
+    account_id: string;
+    minuti_saturazione_streaming: number;
+    start_date: string;
+    end_date: string;
+}
+
+const fetchSaturazioneStreaming = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<number> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/saturazione-streaming/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessuna saturazione streaming per account ${accountId}`);
+                return 0;
+            }
+            throw new Error(`Failed to fetch saturazione streaming. Status: ${response.status}`);
+        }
+        
+        const data: SaturazioneStreamingResponse = await response.json();
+        
+        console.log(
+            `Saturazione Streaming per ${accountId}: ${data.minuti_saturazione_streaming} minuti`
+        );
+        
+        return data.minuti_saturazione_streaming;
+        
+    } catch (error) {
+        console.error("Error fetching saturazione streaming data:", error);
+        return 0;
+    }
+};
+
+// --- Interfaces per Saturation Chain ---
+interface SaturationChainApiResponse {
+    schema: {
+        fields: Array<{
+            name: string;
+            type: string;
+            labels?: { linkname: string };
+        }>;
+    };
+    data: {
+        values: Array<Array<number | null>>;
+    };
+}
+
+// --- Fetch Function ---
+const fetchSaturationChain = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<typeof rawSaturationChainData> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/saturation-chain/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessuna catena saturazione per account ${accountId}`);
+                return {
+                    schema: { fields: [{ name: "Time", type: "time" }] },
+                    data: { values: [[]] }
+                };
+            }
+            throw new Error(`Failed to fetch saturation chain. Status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        console.log(
+            `📊 Catena saturazione per ${accountId}: ` +
+            `${data.schema.fields.length - 1} link, ` +
+            `${data.data.values[0]?.length || 0} punti temporali`
+        );
+        
+        // ✅ Cast esplicito al tipo corretto
+        return data as typeof rawSaturationChainData;
+        
+    } catch (error) {
+        console.error("Error fetching saturation chain:", error);
+        console.log("⚠️ Usando dati saturation chain di fallback");
+        return rawSaturationChainData;
+    }
+};
+
+// --- Interface per Saturazione Timeline ---
+interface SaturazioneTimelinePoint {
+    time: string;  // ISO timestamp
+    status: number;  // 0 = ok, 1 = saturazione
+}
+
+interface SaturazioneTimelineResponse {
+    account_id: string;
+    timeline: SaturazioneTimelinePoint[];
+    start_time: string;
+    end_time: string;
+}
+
+// --- Fetch Function ---
+const fetchSaturazioneTimeline = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<TimelinePoint[]> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/saturazione-timeline/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessuna timeline saturazione per account ${accountId}`);
+                return generateEmptySaturazioneTimeline(range);
+            }
+            throw new Error(`Failed to fetch saturazione timeline. Status: ${response.status}`);
+        }
+        
+        const data: SaturazioneTimelineResponse = await response.json();
+        
+        console.log(
+            `📊 Timeline saturazione per ${accountId}: ${data.timeline.length} eventi`
+        );
+        
+        // Converti i dati API in formato TimelinePoint
+        return convertSaturazioneTimelineToPoints(data.timeline, range);
+        
+    } catch (error) {
+        console.error("Error fetching saturazione timeline:", error);
+        return generateEmptySaturazioneTimeline(range);
+    }
+};
+
+// Funzione helper per convertire i dati API in TimelinePoint[]
+const convertSaturazioneTimelineToPoints = (
+    apiTimeline: SaturazioneTimelinePoint[],
+    range: TimeRange
+): TimelinePoint[] => {
+    if (apiTimeline.length === 0) {
+        return generateEmptySaturazioneTimeline(range);
+    }
+    
+    const numPoints = 96;
+    const intervalMs = (range.end.getTime() - range.start.getTime()) / (numPoints - 1);
+    const timelinePoints: TimelinePoint[] = [];
+    
+    // Ordina gli eventi per timestamp
+    const sortedEvents = [...apiTimeline].sort((a, b) => 
+        new Date(a.time).getTime() - new Date(b.time).getTime()
+    );
+    
+    // Per ogni punto nella timeline, determina lo stato
+    for (let i = 0; i < numPoints; i++) {
+        const pointTime = new Date(range.start.getTime() + (i * intervalMs));
+        
+        // Trova lo stato al tempo pointTime
+        let currentStatus = 0; // Default: no saturazione
+        
+        for (const event of sortedEvents) {
+            const eventTime = new Date(event.time).getTime();
+            if (eventTime <= pointTime.getTime()) {
+                currentStatus = event.status;
+            } else {
+                break;
+            }
+        }
+        
+        // Determina il label temporale
+        const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+        let timeLabel: string;
+        
+        if (diffDays <= 2) {
+            timeLabel = pointTime.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        } else {
+            timeLabel = pointTime.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+        }
+        
+        timelinePoints.push({
+            time: timeLabel,
+            status: currentStatus === 1 ? HealthStatusEnum.Critical : HealthStatusEnum.Healthy,
+            value: currentStatus === 1 ? 0 : 100,
+        });
+    }
+    
+    return timelinePoints;
+};
+
+// Funzione helper per generare una timeline vuota
+const generateEmptySaturazioneTimeline = (range: TimeRange): TimelinePoint[] => {
+    const numPoints = 96;
+    const intervalMs = (range.end.getTime() - range.start.getTime()) / (numPoints - 1);
+    const timelinePoints: TimelinePoint[] = [];
+    
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    for (let i = 0; i < numPoints; i++) {
+        const pointTime = new Date(range.start.getTime() + (i * intervalMs));
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointTime.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        } else {
+            timeLabel = pointTime.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+        }
+        
+        timelinePoints.push({
+            time: timeLabel,
+            status: HealthStatusEnum.Healthy,
+            value: 100,
+        });
+    }
+    
+    return timelinePoints;
+};
+
+// --- Interface per ONT Power ---
+interface OntPowerDataPoint {
+    time: string;
+    ont_rx_power: number | null;
+    ont_tx_power: number | null;
+}
+
+interface OntPowerResponse {
+    account_id: string;
+    avg_rx_power: number | null;
+    avg_tx_power: number | null;
+    timeseries: OntPowerDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_points: number;
+}
+
+// --- Interface per OLT Power ---
+interface OltPowerDataPoint {
+    time: string;
+    olt_rx_power: number | null;
+    olt_tx_power: number | null;
+}
+
+interface OltPowerResponse {
+    account_id: string;
+    avg_rx_power: number | null;
+    avg_tx_power: number | null;
+    timeseries: OltPowerDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_points: number;
+}
+
+// --- Fetch ONT Power ---
+const fetchOntPower = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TimeseriesData[]> => {
+    // Se non è GPON, ritorna array vuoto
+    if (technology !== 'GPON') {
+        console.log(`⏭️ Account ${accountId} non è GPON, skip ONT Power`);
+        return [];
+    }
+    
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/ont-power/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato ONT Power per account ${accountId}`);
+                return generateFallbackOntPower(range);
+            }
+            throw new Error(`Failed to fetch ONT Power. Status: ${response.status}`);
+        }
+        
+        const data: OntPowerResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato ONT Power per ${accountId}, usando fallback`);
+            return generateFallbackOntPower(range);
+        }
+        
+        console.log(
+            `📊 ONT Power per ${accountId}: ` +
+            `RX avg=${data.avg_rx_power?.toFixed(2)}dBm, ` +
+            `TX avg=${data.avg_tx_power?.toFixed(2)}dBm, ` +
+            `${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertOntPowerToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching ONT Power:", error);
+        return generateFallbackOntPower(range);
+    }
+};
+
+// --- Fetch OLT Power ---
+const fetchOltPower = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TimeseriesData[]> => {
+    // Se non è GPON, ritorna array vuoto
+    if (technology !== 'GPON') {
+        console.log(`⏭️ Account ${accountId} non è GPON, skip OLT Power`);
+        return [];
+    }
+    
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/olt-power/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato OLT Power per account ${accountId}`);
+                return generateFallbackOltPower(range);
+            }
+            throw new Error(`Failed to fetch OLT Power. Status: ${response.status}`);
+        }
+        
+        const data: OltPowerResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato OLT Power per ${accountId}, usando fallback`);
+            return generateFallbackOltPower(range);
+        }
+        
+        console.log(
+            `📊 OLT Power per ${accountId}: ` +
+            `RX avg=${data.avg_rx_power?.toFixed(2)}dBm, ` +
+            `TX avg=${data.avg_tx_power?.toFixed(2)}dBm, ` +
+            `${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertOltPowerToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching OLT Power:", error);
+        return generateFallbackOltPower(range);
+    }
+};
+
+// --- Helper functions ---
+const convertOntPowerToTimeseries = (
+    apiData: OntPowerDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            power_rx: point.ont_rx_power !== null ? parseFloat(point.ont_rx_power.toFixed(2)) : null,
+            power_tx: point.ont_tx_power !== null ? parseFloat(point.ont_tx_power.toFixed(2)) : null
+        };
+    }).filter(point => point.power_rx !== null || point.power_tx !== null);
+};
+
+const convertOltPowerToTimeseries = (
+    apiData: OltPowerDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            power_rx_olt: point.olt_rx_power !== null ? parseFloat(point.olt_rx_power.toFixed(2)) : null,
+            power_tx_olt: point.olt_tx_power !== null ? parseFloat(point.olt_tx_power.toFixed(2)) : null
+        };
+    }).filter(point => point.power_rx_olt !== null || point.power_tx_olt !== null);
+};
+
+const generateFallbackOntPower = (range: TimeRange): TimeseriesData[] => {
+    const seed = 'fallback_ont_power';
+    return generateTimeseries(range, 'power_rx', -27, -8, seed + 'laser_rx', true).map((d, i) => ({
+        ...d,
+        power_tx: parseFloat(seededRandom(simpleHash(seed + 'laser_tx' + i), 0, 5).toFixed(2))
+    }));
+};
+
+const generateFallbackOltPower = (range: TimeRange): TimeseriesData[] => {
+    const seed = 'fallback_olt_power';
+    return generateTimeseries(range, 'power_rx_olt', -25, -10, seed + 'olt_rx', true).map((d, i) => ({
+        ...d,
+        power_tx_olt: parseFloat(seededRandom(simpleHash(seed + 'olt_tx' + i), 1, 6).toFixed(2))
+    }));
+};
+
+// --- Interface per GPON Attenuation ---
+interface GponAttenuationDataPoint {
+    time: string;
+    attenuazione_down: number | null;
+    attenuazione_up: number | null;
+}
+
+interface GponAttenuationResponse {
+    account_id: string;
+    avg_attenuation_down: number | null;
+    avg_attenuation_up: number | null;
+    timeseries: GponAttenuationDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_points: number;
+}
+
+// --- Fetch GPON Attenuation ---
+const fetchGponAttenuation = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TimeseriesData[]> => {
+    // Se non è GPON, ritorna array vuoto
+    if (technology !== 'GPON') {
+        console.log(`⏭️ Account ${accountId} non è GPON, skip GPON Attenuation`);
+        return [];
+    }
+    
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/gpon-attenuation/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato GPON Attenuation per account ${accountId}`);
+                return []; // Ritorna array vuoto come nel codice originale
+            }
+            throw new Error(`Failed to fetch GPON Attenuation. Status: ${response.status}`);
+        }
+        
+        const data: GponAttenuationResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato GPON Attenuation per ${accountId}`);
+            return []; // Ritorna array vuoto se non ci sono dati
+        }
+        
+        console.log(
+            `📊 GPON Attenuation per ${accountId}: ` +
+            `DOWN avg=${data.avg_attenuation_down?.toFixed(2)}dB, ` +
+            `UP avg=${data.avg_attenuation_up?.toFixed(2)}dB, ` +
+            `${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertGponAttenuationToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching GPON Attenuation:", error);
+        return []; // Ritorna array vuoto in caso di errore
+    }
+};
+
+// --- Helper function ---
+const convertGponAttenuationToTimeseries = (
+    apiData: GponAttenuationDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            attenuation_down: point.attenuazione_down !== null 
+                ? parseFloat(point.attenuazione_down.toFixed(2)) 
+                : null,
+            attenuation_up: point.attenuazione_up !== null 
+                ? parseFloat(point.attenuazione_up.toFixed(2)) 
+                : null
+        };
+    }).filter(point => point.attenuation_down !== null || point.attenuation_up !== null);
+};
+
+// --- Interface per Sync Speed ---
+interface SyncSpeedDataPoint {
+    time: string;
+    velocita_allineamento: number | null;
+}
+
+interface SyncSpeedResponse {
+    account_id: string;
+    avg_sync_speed: number | null;
+    max_sync_speed: number | null;
+    min_sync_speed: number | null;
+    timeseries: SyncSpeedDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_points: number;
+}
+
+// --- Fetch Sync Speed ---
+const fetchSyncSpeed = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TimeseriesData[]> => {
+    console.log(`🔍 fetchSyncSpeed START - account: ${accountId}, tech: ${technology}`);
+    
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/sync-speed/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        console.log(`🌐 Calling: ${url}`);
+        
+        const response = await fetch(url);
+        
+        console.log(`📡 Response status: ${response.status}`);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`⚠️ Nessun dato Sync Speed per account ${accountId}`);
+                return generateFallbackSyncSpeed(range, technology);
+            }
+            throw new Error(`Failed to fetch Sync Speed. Status: ${response.status}`);
+        }
+        
+        const data: SyncSpeedResponse = await response.json();
+        
+        console.log(`✅ Sync Speed data received: ${data.timeseries.length} points`);
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato Sync Speed per ${accountId}, usando fallback`);
+            return generateFallbackSyncSpeed(range, technology);
+        }
+        
+        console.log(
+            `📊 Sync Speed per ${accountId}: ` +
+            `avg=${data.avg_sync_speed?.toFixed(2)}Mbps, ` +
+            `max=${data.max_sync_speed?.toFixed(2)}Mbps, ` +
+            `${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertSyncSpeedToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching Sync Speed:", error);
+        return generateFallbackSyncSpeed(range, technology);
+    }
+};
+
+// --- Helper function ---
+const convertSyncSpeedToTimeseries = (
+    apiData: SyncSpeedDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            downstream: point.velocita_allineamento !== null 
+                ? parseFloat(point.velocita_allineamento.toFixed(2)) 
+                : null
+        };
+    }).filter(point => point.downstream !== null);
+};
+
+// Funzione helper per generare dati di fallback
+const generateFallbackSyncSpeed = (
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): TimeseriesData[] => {
+    const seed = 'fallback_sync_speed';
+    return generateSyncSpeedData(range, technology, seed);
+};
+
+// --- Interface per Semafori Linea ---
+interface SemaforoLineaDataPoint {
+    day: string;  // ISO date
+    semaforo_down: string;
+    semaforo_up: string;
+}
+
+interface SemaforoLineaResponse {
+    account_id: string;
+    timeline: SemaforoLineaDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+}
+
+// --- Fetch Semafori Linea ---
+const fetchSemaforoLinea = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<StatusTimelineData | null> => {
+    // Solo per ADSL
+    if (technology !== 'ADSL') {
+        console.log(`⏭️ Account ${accountId} non è ADSL, skip Semafori Linea`);
+        return null;
+    }
+    
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/semafori-linea/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato Semafori Linea per account ${accountId}`);
+                return generateFallbackSemaforoLinea(range);
+            }
+            throw new Error(`Failed to fetch Semafori Linea. Status: ${response.status}`);
+        }
+        
+        const data: SemaforoLineaResponse = await response.json();
+        
+        if (!data.has_data || data.timeline.length === 0) {
+            console.warn(`Nessun dato Semafori Linea per ${accountId}`);
+            return generateFallbackSemaforoLinea(range);
+        }
+        
+        console.log(
+            `📊 Semafori Linea per ${accountId}: ${data.timeline.length} giorni`
+        );
+        
+        // Converti in StatusTimelineData
+        return convertSemaforoLineaToTimeline(data.timeline, range);
+        
+    } catch (error) {
+        console.error("Error fetching Semafori Linea:", error);
+        return generateFallbackSemaforoLinea(range);
+    }
+};
+
+// --- Helper function per convertire in StatusTimelineData ---
+const convertSemaforoLineaToTimeline = (
+    apiData: SemaforoLineaDataPoint[],
+    range: TimeRange
+): StatusTimelineData => {
+    // Converti i dati giornalieri in range temporali
+    const downTracks = buildTracksFromDailyData(
+        apiData.map(d => ({ day: d.day, status: d.semaforo_down })),
+        'semaforo_down'
+    );
+    
+    const upTracks = buildTracksFromDailyData(
+        apiData.map(d => ({ day: d.day, status: d.semaforo_up })),
+        'semaforo_up'
+    );
+    
+    return {
+        id: 'semafori_linea_rame',
+        name: 'Semafori Linea Rame',
+        description: 'Stato della linea per upstream e downstream.',
+        startTime: range.start.getTime(),
+        endTime: range.end.getTime(),
+        tracks: [...downTracks, ...upTracks],
+        requiredTechnology: ['ADSL']
+    };
+};
+
+// Helper per costruire tracks da dati giornalieri
+const buildTracksFromDailyData = (
+    dailyData: Array<{ day: string; status: string }>,
+    trackName: string
+): Array<{ name: string; statusText: string; status: HealthStatus; startTime: number; endTime: number }> => {
+    if (dailyData.length === 0) return [];
+    
+    const tracks: Array<{
+        name: string;
+        statusText: string;
+        status: HealthStatus;
+        startTime: number;
+        endTime: number;
+    }> = [];
+    
+    let currentStatus = dailyData[0].status;
+    let currentStartTime = new Date(dailyData[0].day).getTime();
+    
+    for (let i = 1; i < dailyData.length; i++) {
+        const point = dailyData[i];
+        const pointDate = new Date(point.day);
+        
+        // Se lo stato cambia, salva il track precedente
+        if (point.status !== currentStatus) {
+            tracks.push({
+                name: trackName,
+                statusText: currentStatus,
+                status: mapSemaforoToHealthStatus(currentStatus),
+                startTime: currentStartTime,
+                endTime: pointDate.getTime()
+            });
+            
+            // Inizia nuovo track
+            currentStatus = point.status;
+            currentStartTime = pointDate.getTime();
+        }
+    }
+    
+    // Aggiungi l'ultimo track (fino alla fine del periodo o oggi)
+    const lastDay = new Date(dailyData[dailyData.length - 1].day);
+    const endTime = lastDay.getTime() + (24 * 60 * 60 * 1000); // +1 giorno
+    
+    tracks.push({
+        name: trackName,
+        statusText: currentStatus,
+        status: mapSemaforoToHealthStatus(currentStatus),
+        startTime: currentStartTime,
+        endTime: endTime
+    });
+    
+    return tracks;
+};
+
+// Mappa lo stato del semaforo in HealthStatus
+const mapSemaforoToHealthStatus = (semaforo: string): HealthStatus => {
+    switch (semaforo) {
+        case 'linea ok':
+            return HealthStatusEnum.Healthy;
+        case 'linea_lenta_down':
+        case 'linea_lenta_up':
+            return HealthStatusEnum.Warning;
+        default:
+            return HealthStatusEnum.Healthy;
+    }
+};
+
+// Fallback per quando non ci sono dati
+const generateFallbackSemaforoLinea = (range: TimeRange): StatusTimelineData => {
+    return {
+        id: 'semafori_linea_rame',
+        name: 'Semafori Linea Rame',
+        description: 'Stato della linea per upstream e downstream.',
+        startTime: range.start.getTime(),
+        endTime: range.end.getTime(),
+        tracks: [
+            {
+                name: 'semaforo_down',
+                statusText: 'linea ok',
+                status: HealthStatusEnum.Healthy,
+                startTime: range.start.getTime(),
+                endTime: range.end.getTime()
+            },
+            {
+                name: 'semaforo_up',
+                statusText: 'linea ok',
+                status: HealthStatusEnum.Healthy,
+                startTime: range.start.getTime(),
+                endTime: range.end.getTime()
+            }
+        ],
+        requiredTechnology: ['ADSL']
+    };
+};
+
+// --- Interface per Saturazione Streaming Timeline ---
+interface SaturazioneStreamingTimelinePoint {
+    time: string;
+    status: number;
+}
+
+interface SaturazioneStreamingTimelineResponse {
+    account_id: string;
+    timeline: SaturazioneStreamingTimelinePoint[];
+    start_time: string;
+    end_time: string;
+}
+
+// --- Fetch Saturazione Streaming Timeline ---
+const fetchSaturazioneStreamingTimeline = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<TimelinePoint[]> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/saturazione-streaming-timeline/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessuna timeline saturazione streaming per account ${accountId}`);
+                return generateEmptySaturazioneStreamingTimeline(range);
+            }
+            throw new Error(`Failed to fetch saturazione streaming timeline. Status: ${response.status}`);
+        }
+        
+        const data: SaturazioneStreamingTimelineResponse = await response.json();
+        
+        console.log(
+            `📊 Timeline saturazione streaming per ${accountId}: ${data.timeline.length} eventi`
+        );
+        
+        // Converti i dati API in formato TimelinePoint
+        return convertSaturazioneStreamingTimelineToPoints(data.timeline, range);
+        
+    } catch (error) {
+        console.error("Error fetching saturazione streaming timeline:", error);
+        return generateEmptySaturazioneStreamingTimeline(range);
+    }
+};
+
+// Funzione helper per convertire i dati API in TimelinePoint[]
+const convertSaturazioneStreamingTimelineToPoints = (
+    apiTimeline: SaturazioneStreamingTimelinePoint[],
+    range: TimeRange
+): TimelinePoint[] => {
+    if (apiTimeline.length === 0) {
+        return generateEmptySaturazioneStreamingTimeline(range);
+    }
+    
+    const numPoints = 96;
+    const intervalMs = (range.end.getTime() - range.start.getTime()) / (numPoints - 1);
+    const timelinePoints: TimelinePoint[] = [];
+    
+    // Ordina gli eventi per timestamp
+    const sortedEvents = [...apiTimeline].sort((a, b) => 
+        new Date(a.time).getTime() - new Date(b.time).getTime()
+    );
+    
+    // Per ogni punto nella timeline, determina lo stato
+    for (let i = 0; i < numPoints; i++) {
+        const pointTime = new Date(range.start.getTime() + (i * intervalMs));
+        
+        // Trova lo stato al tempo pointTime
+        let currentStatus = 0; // Default: no saturazione
+        
+        for (const event of sortedEvents) {
+            const eventTime = new Date(event.time).getTime();
+            if (eventTime <= pointTime.getTime()) {
+                currentStatus = event.status;
+            } else {
+                break;
+            }
+        }
+        
+        // Determina il label temporale
+        const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+        let timeLabel: string;
+        
+        if (diffDays <= 2) {
+            timeLabel = pointTime.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        } else {
+            timeLabel = pointTime.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+        }
+        
+        timelinePoints.push({
+            time: timeLabel,
+            status: currentStatus === 1 ? HealthStatusEnum.Critical : HealthStatusEnum.Healthy,
+            value: currentStatus === 1 ? 0 : 100,
+        });
+    }
+    
+    return timelinePoints;
+};
+
+// Funzione helper per generare una timeline vuota
+const generateEmptySaturazioneStreamingTimeline = (range: TimeRange): TimelinePoint[] => {
+    const numPoints = 96;
+    const intervalMs = (range.end.getTime() - range.start.getTime()) / (numPoints - 1);
+    const timelinePoints: TimelinePoint[] = [];
+    
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    for (let i = 0; i < numPoints; i++) {
+        const pointTime = new Date(range.start.getTime() + (i * intervalMs));
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointTime.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        } else {
+            timeLabel = pointTime.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+        }
+        
+        timelinePoints.push({
+            time: timeLabel,
+            status: HealthStatusEnum.Healthy,
+            value: 100,
+        });
+    }
+    
+    return timelinePoints;
+};
+
+// --- Interface per Ticket Response ---
+interface TicketSchemaField {
+    name: string;
+}
+
+interface TicketSchema {
+    fields: TicketSchemaField[];
+}
+
+interface TicketDataValues {
+    values: Array<Array<any>>;
+}
+
+interface TicketApiResponse {
+    schema: TicketSchema;
+    data: TicketDataValues;
+}
+
+// --- Fetch Tickets ---
+const fetchTickets = async (
+    customerId: string, 
+    range: TimeRange
+): Promise<typeof rawTicketData> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/tickets/${customerId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun ticket trovato per customer ${customerId}`);
+                // Ritorna struttura vuota
+                return {
+                    schema: {
+                        fields: [
+                            { name: "data_apertura" }, { name: "data_chiusura" }, 
+                            { name: "data_ultima_modifica" }, { name: "ticket_id" }, 
+                            { name: "caseid" }, { name: "stato" }, 
+                            { name: "tipologia_prb" }, { name: "categoria_prb" }, 
+                            { name: "sottocategoria_prb" }, { name: "carattere_del_problema" },
+                            { name: "codice_chiusura" }, { name: "sorgente" }, 
+                            { name: "caratterizzazione" }
+                        ]
+                    },
+                    data: {
+                        values: [[], [], [], [], [], [], [], [], [], [], [], [], []]
+                    }
+                };
+            }
+            throw new Error(`Failed to fetch tickets. Status: ${response.status}`);
+        }
+        
+        const data: TicketApiResponse = await response.json();
+        
+        console.log(
+            `📊 Tickets per ${customerId}: ` +
+            `${data.data.values[0]?.length || 0} ticket trovati`
+        );
+        
+        return data as typeof rawTicketData;
+        
+    } catch (error) {
+        console.error("Error fetching tickets:", error);
+        // In caso di errore, ritorna dati mock
+        console.log("⚠️ Usando dati ticket di fallback");
+        return rawTicketData;
+    }
+};
+
+// --- Interface per CPE Events ---
+interface CpeEventsResponse {
+    account_id: string;
+    hardware_reboot: number;
+    software_reboot: number;
+    flap: number;
+    linit: number;
+    start_date: string;
+    end_date: string;
+    has_data: boolean;
+}
+
+// --- Fetch CPE Events ---
+const fetchCpeEvents = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<CpeEventsResponse> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/cpe-events/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato CPE Events per account ${accountId}`);
+                return {
+                    account_id: accountId,
+                    hardware_reboot: 0,
+                    software_reboot: 0,
+                    flap: 0,
+                    linit: 0,
+                    start_date: range.start.toISOString(),
+                    end_date: range.end.toISOString(),
+                    has_data: false
+                };
+            }
+            throw new Error(`Failed to fetch CPE Events. Status: ${response.status}`);
+        }
+        
+        const data: CpeEventsResponse = await response.json();
+        
+        console.log(
+            `📊 CPE Events per ${accountId}: ` +
+            `HW=${data.hardware_reboot}, SW=${data.software_reboot}, ` +
+            `Flap=${data.flap}, Linit=${data.linit}`
+        );
+        
+        return data;
+        
+    } catch (error) {
+        console.error("Error fetching CPE Events:", error);
+        return {
+            account_id: accountId,
+            hardware_reboot: 0,
+            software_reboot: 0,
+            flap: 0,
+            linit: 0,
+            start_date: range.start.toISOString(),
+            end_date: range.end.toISOString(),
+            has_data: false
+        };
+    }
+};
+
+const fetchIncidents = async (
+    accountId: string,
+    range: TimeRange
+): Promise<typeof rawIncidentsData> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/incidents/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun incidente trovato per account ${accountId}`);
+                // Ritorna struttura vuota
+                return {
+                    schema: {
+                        fields: [
+                            { name: "id" }, { name: "apparati" }, { name: "tech" },
+                            { name: "area" }, { name: "data_start" }, { name: "data_end" },
+                            { name: "durata_minuti" }, { name: "durata_ore" }
+                        ]
+                    },
+                    data: {
+                        values: [[], [], [], [], [], [], [], []]
+                    }
+                };
+            }
+            throw new Error(`Failed to fetch incidents. Status: ${response.status}`);
+        }
+        
+        // ✅ FIX: Return the actual response data
+        const data = await response.json();
+        console.log(`📊 Incidents per ${accountId}: ${data.data.values[0]?.length || 0} incidenti`);
+        return data;
+        
+    } catch (error) {
+        console.error("Error fetching incidents:", error);
+        console.log("⚠️ Usando dati incidenti di fallback");
+        return rawIncidentsData;
+    }
+};
+
+// --- Interface per CPE Unavailability Events ---
+interface CpeUnavailabilityEvent {
+    ts: string;
+    disponibilita: number;
+    evento: string;
+    n_report: number;
+    n_hw: number;
+    n_sw: number;
+    n_flap: number;
+    n_linit: number;
+}
+
+interface CpeUnavailabilityEventsResponse {
+    account_id: string;
+    events: CpeUnavailabilityEvent[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_events: number;
+}
+
+// --- Fetch Function ---
+const fetchCpeUnavailabilityEvents = async (
+    accountId: string, 
+    range: TimeRange
+): Promise<TableData> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/cpe-unavailability-events/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun evento indisponibilità CPE per account ${accountId}`);
+                return createEmptyCpeUnavailabilityTable();
+            }
+            throw new Error(`Failed to fetch CPE unavailability events. Status: ${response.status}`);
+        }
+        
+        const data: CpeUnavailabilityEventsResponse = await response.json();
+        
+        if (!data.has_data || data.events.length === 0) {
+            console.warn(`Nessun evento indisponibilità CPE per ${accountId}`);
+            return createEmptyCpeUnavailabilityTable();
+        }
+        
+        console.log(
+            `📊 Eventi indisponibilità CPE per ${accountId}: ${data.events.length} eventi`
+        );
+        
+        // Converti gli eventi in formato TableData
+        return parseCpeUnavailabilityEvents(data.events);
+        
+    } catch (error) {
+        console.error("Error fetching CPE unavailability events:", error);
+        return createEmptyCpeUnavailabilityTable();
+    }
+};
+
+// --- Helper per creare tabella vuota ---
+const createEmptyCpeUnavailabilityTable = (): TableData => {
+    return {
+        id: 'cpe_unavailability_events',
+        name: 'Eventi di indisponibilità CPE',
+        description: 'Dettaglio degli eventi di indisponibilità registrati dal modem.',
+        headers: ['Data', 'Disponibilità', 'Evento', 'N. Report', 'N. Hw', 'N. Sw', 'N. Flap', 'N. Linit'],
+        rows: [],
+    };
+};
+
+// --- Helper per parsare gli eventi in TableData ---
+const parseCpeUnavailabilityEvents = (events: CpeUnavailabilityEvent[]): TableData => {
+    const rows: TableRow[] = events.map(event => ({
+        'data': event.ts,
+        'disponibilità': event.disponibilita.toFixed(2),
+        'evento': event.evento,
+        'n. report': event.n_report,
+        'n. hw': event.n_hw,
+        'n. sw': event.n_sw,
+        'n. flap': event.n_flap,
+        'n. linit': event.n_linit,
+    }));
+
+    return {
+        id: 'cpe_unavailability_events',
+        name: 'Eventi di indisponibilità CPE',
+        description: 'Dettaglio degli eventi di indisponibilità registrati dal modem.',
+        headers: ['Data', 'Disponibilità', 'Evento', 'N. Report', 'N. Hw', 'N. Sw', 'N. Flap', 'N. Linit'],
+        rows,
+    };
+};
+
+// --- Converte la tabella CPE events in timeseries per il grafico ---
+const convertCpeTableToTimeseries = (
+    tableData: TableData,
+    range: TimeRange
+): TimeseriesData[] => {
+    
+    // 1. Crea mappa giorno -> contatori
+    const dailyCounters = new Map<string, {
+        hardware: number;
+        software: number;
+        flap: number;
+        init: number;
+    }>();
+    
+    // 2. Aggrega le righe della tabella per giorno
+    tableData.rows.forEach(row => {
+        const timestamp = row['data'] as string; // "2025-11-15 14:30"
+        const day = timestamp.split(' ')[0]; // "2025-11-15"
+        
+        if (!dailyCounters.has(day)) {
+            dailyCounters.set(day, {
+                hardware: 0,
+                software: 0,
+                flap: 0,
+                init: 0
+            });
+        }
+        
+        const counters = dailyCounters.get(day)!;
+        counters.hardware += Number(row['n. hw']) || 0;
+        counters.software += Number(row['n. sw']) || 0;
+        counters.flap += Number(row['n. flap']) || 0;
+        counters.init += Number(row['n. linit']) || 0;
+    });
+    
+    // 3. Genera tutti i giorni nel range (anche quelli senza eventi)
+    const timeseries: TimeseriesData[] = [];
+    const currentDate = new Date(range.start);
+    const endDate = new Date(range.end);
+    
+    while (currentDate <= endDate) {
+        const dayStr = currentDate.toISOString().split('T')[0];
+        
+        const counters = dailyCounters.get(dayStr) || {
+            hardware: 0,
+            software: 0,
+            flap: 0,
+            init: 0
+        };
+        
+        const timeLabel = currentDate.toLocaleDateString('it-IT', { 
+            day: '2-digit', 
+            month: 'short' 
+        });
+        
+        const tooltipTime = currentDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium' 
+        });
+        
+        timeseries.push({
+            time: timeLabel,
+            tooltipTime,
+            hardware: counters.hardware,
+            software: counters.software,
+            flap: counters.flap,
+            init: counters.init
+        });
+        
+        // Passa al giorno successivo
+        currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    return timeseries;
+};
+
+// --- Interface per ADSL Sync Speed ---
+interface AdslSyncSpeedDataPoint {
+    time: string;
+    downstream: number | null;
+    upstream: number | null;
+}
+
+interface AdslSyncSpeedResponse {
+    account_id: string;
+    avg_downstream: number | null;
+    avg_upstream: number | null;
+    timeseries: AdslSyncSpeedDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_points: number;
+}
+
+// --- Fetch Function ---
+const fetchAdslSyncSpeed = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TimeseriesData[]> => {
+    // Solo per ADSL
+    if (technology !== 'ADSL') {
+        console.log(`⏭️ Account ${accountId} non è ADSL, skip ADSL Sync Speed`);
+        return [];
+    }
+    
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/adsl-sync-speed/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato ADSL Sync Speed per account ${accountId}`);
+                return [];
+            }
+            throw new Error(`Failed to fetch ADSL Sync Speed. Status: ${response.status}`);
+        }
+        
+        const data: AdslSyncSpeedResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato ADSL Sync Speed per ${accountId}`);
+            return [];
+        }
+        
+        console.log(
+            `📊 ADSL Sync Speed per ${accountId}: ${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertAdslSyncSpeedToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching ADSL Sync Speed:", error);
+        return [];
+    }
+};
+
+// Helper per convertire
+const convertAdslSyncSpeedToTimeseries = (
+    apiData: AdslSyncSpeedDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            downstream: point.downstream !== null ? parseFloat(point.downstream.toFixed(2)) : null,
+            upstream: point.upstream !== null ? parseFloat(point.upstream.toFixed(2)) : null
+        };
+    }).filter(point => point.downstream !== null || point.upstream !== null);
+};
+
+// --- Interface per ADSL Attenuation ---
+interface AdslAttenuationDataPoint {
+    time: string;
+    attenuation_dn: number | null;
+    attenuation_up: number | null;
+}
+
+interface AdslAttenuationResponse {
+    account_id: string;
+    avg_attenuation_dn: number | null;
+    avg_attenuation_up: number | null;
+    timeseries: AdslAttenuationDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_points: number;
+}
+
+// --- Fetch Function ---
+const fetchAdslAttenuation = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TimeseriesData[]> => {
+    // Solo per ADSL
+    if (technology !== 'ADSL') {
+        console.log(`⏭️ Account ${accountId} non è ADSL, skip ADSL Attenuation`);
+        return [];
+    }
+    
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/adsl-attenuation/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato ADSL Attenuation per account ${accountId}`);
+                return [];
+            }
+            throw new Error(`Failed to fetch ADSL Attenuation. Status: ${response.status}`);
+        }
+        
+        const data: AdslAttenuationResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato ADSL Attenuation per ${accountId}`);
+            return [];
+        }
+        
+        console.log(
+            `📊 ADSL Attenuation per ${accountId}: ${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertAdslAttenuationToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching ADSL Attenuation:", error);
+        return [];
+    }
+};
+
+// Helper per convertire
+const convertAdslAttenuationToTimeseries = (
+    apiData: AdslAttenuationDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            attenuation: point.attenuation_dn !== null ? parseFloat(point.attenuation_dn.toFixed(2)) : null
+        };
+    }).filter(point => point.attenuation !== null);
+};
+
+// --- Interface per ADSL SNR Margin ---
+interface AdslSnrMarginDataPoint {
+    time: string;
+    snr_dn: number | null;
+    snr_up: number | null;
+}
+
+interface AdslSnrMarginResponse {
+    account_id: string;
+    avg_snr_dn: number | null;
+    avg_snr_up: number | null;
+    timeseries: AdslSnrMarginDataPoint[];
+    start_time: string;
+    end_time: string;
+    has_data: boolean;
+    num_points: number;
+}
+
+// --- Fetch Function ---
+const fetchAdslSnrMargin = async (
+    accountId: string, 
+    range: TimeRange,
+    technology: 'GPON' | 'ADSL'
+): Promise<TimeseriesData[]> => {
+    // Solo per ADSL
+    if (technology !== 'ADSL') {
+        console.log(`⏭️ Account ${accountId} non è ADSL, skip ADSL SNR Margin`);
+        return [];
+    }
+    
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/adsl-snr-margin/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato ADSL SNR Margin per account ${accountId}`);
+                return [];
+            }
+            throw new Error(`Failed to fetch ADSL SNR Margin. Status: ${response.status}`);
+        }
+        
+        const data: AdslSnrMarginResponse = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato ADSL SNR Margin per ${accountId}`);
+            return [];
+        }
+        
+        console.log(
+            `📊 ADSL SNR Margin per ${accountId}: ${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertAdslSnrMarginToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching ADSL SNR Margin:", error);
+        return [];
+    }
+};
+
+// Helper per convertire
+const convertAdslSnrMarginToTimeseries = (
+    apiData: AdslSnrMarginDataPoint[],
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            snr: point.snr_dn !== null ? parseFloat(point.snr_dn.toFixed(2)) : null
+        };
+    }).filter(point => point.snr !== null);
+};
+
+// --- Helper per calcolare media SNR dai dati timeseries ---
+const calculateAvgSnr = (data: TimeseriesData[]): number | null => {
+    const values = data
+        .map(d => d.snr as number)
+        .filter(v => v !== null && v !== undefined && !isNaN(v));
+    
+    if (values.length === 0) return null;
+    
+    return values.reduce((sum, val) => sum + val, 0) / values.length;
+};
+
+// --- Helper per calcolare media Attenuazione dai dati timeseries ---
+const calculateAvgAttenuation = (data: TimeseriesData[]): number | null => {
+    const values = data
+        .map(d => d.attenuation as number)
+        .filter(v => v !== null && v !== undefined && !isNaN(v));
+    
+    if (values.length === 0) return null;
+    
+    return values.reduce((sum, val) => sum + val, 0) / values.length;
+};
+
+// --- Interface per WiFi Booster Presence ---
+interface WifiBoosterPresenceResponse {
+    account_id: string;
+    status: string;
+}
+
+// --- Fetch Function ---
+const fetchWifiBoosterPresence = async (accountId: string): Promise<string> => {
+    try {
+        const url = `http://127.0.0.1:8000/api/wifi-booster-presence/${accountId}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato WiFi Booster Presence per account ${accountId}`);
+                return 'dato non disponibile';
+            }
+            throw new Error(`Failed to fetch WiFi Booster Presence. Status: ${response.status}`);
+        }
+        
+        const data: WifiBoosterPresenceResponse = await response.json();
+        
+        console.log(`📊 WiFi Booster Presence per ${accountId}: ${data.status}`);
+        
+        return data.status;
+        
+    } catch (error) {
+        console.error("Error fetching WiFi Booster Presence:", error);
+        return 'dato non disponibile';
+    }
+};
+
+// --- Interface per WiFi Booster Recommendation ---
+interface WifiBoosterRecommendationResponse {
+    account_id: string;
+    recommendation: string;
+}
+
+// --- Fetch Function ---
+const fetchWifiBoosterRecommendation = async (
+    accountId: string,
+    range: TimeRange
+): Promise<string> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/wifi-booster-recommendation/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato WiFi Booster Recommendation per account ${accountId}`);
+                return 'dato non disponibile';
+            }
+            throw new Error(`Failed to fetch WiFi Booster Recommendation. Status: ${response.status}`);
+        }
+        
+        const data: WifiBoosterRecommendationResponse = await response.json();
+        
+        console.log(
+            `📊 WiFi Booster Recommendation per ${accountId}: ${data.recommendation}`
+        );
+        
+        return data.recommendation;
+        
+    } catch (error) {
+        console.error("Error fetching WiFi Booster Recommendation:", error);
+        return 'dato non disponibile';
+    }
+};
+
+// --- Interfaces per WiFi Diagnostics ---
+interface WifiDiagnosticPoint {
+    time: string;
+    status: string | null;
+}
+
+interface WifiDiagnosticsBandResponse {
+    timeseries: WifiDiagnosticPoint[];
+    has_data: boolean;
+}
+
+interface WifiDiagnosticsBothBandsResponse {
+    account_id: string;
+    band_2_4_ghz: WifiDiagnosticsBandResponse;
+    band_5_ghz: WifiDiagnosticsBandResponse;
+    start_time: string;
+    end_time: string;
+}
+
+// --- Fetch Function ---
+const fetchWifiDiagnostics = async (
+    accountId: string,
+    range: TimeRange
+): Promise<{ band24: TimelineData; band5: TimelineData }> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/wifi-diagnostics/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato WiFi Diagnostics per account ${accountId}`);
+                return createEmptyWifiDiagnostics(range);
+            }
+            throw new Error(`Failed to fetch WiFi Diagnostics. Status: ${response.status}`);
+        }
+        
+        const data: WifiDiagnosticsBothBandsResponse = await response.json();
+        
+        console.log(
+            `📊 WiFi Diagnostics per ${accountId}: ` +
+            `2.4GHz=${data.band_2_4_ghz.timeseries.length} punti, ` +
+            `5GHz=${data.band_5_ghz.timeseries.length} punti`
+        );
+        
+        // Converti in TimelineData
+        const band24 = convertWifiDiagnosticsToTimeline(data.band_2_4_ghz, range, '2.4GHz');
+        const band5 = convertWifiDiagnosticsToTimeline(data.band_5_ghz, range, '5GHz');
+        
+        return { band24, band5 };
+        
+    } catch (error) {
+        console.error("Error fetching WiFi Diagnostics:", error);
+        return createEmptyWifiDiagnostics(range);
+    }
+};
+
+// --- Helper per convertire in TimelineData ---
+const convertWifiDiagnosticsToTimeline = (
+    apiData: WifiDiagnosticsBandResponse,
+    range: TimeRange,
+    bandName: string
+): TimelineData => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    const timelinePoints: TimelinePoint[] = apiData.timeseries.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        // Mappatura status
+        const diagnosticCode = point.status;
+        
+        let status: HealthStatus;
+        if (!diagnosticCode || diagnosticCode === 'WIFI_OK' || diagnosticCode === '') {
+            status = HealthStatusEnum.Healthy;
+        } else if (diagnosticCode.includes('CRITICAL')) {
+            status = HealthStatusEnum.Critical;
+        } else {
+            status = HealthStatusEnum.Warning;
+        }
+        
+        return {
+            time: timeLabel,
+            status: status,
+            diagnosticCode: (diagnosticCode || 'WIFI_OK') as DiagnosticCode
+        };
+    });
+    
+    // Calcola xAxisLabels
+    const midTime = new Date(range.start.getTime() + (range.end.getTime() - range.start.getTime()) / 2);
+    const formatTimelineLabelDate = (date: Date): string => {
+        const diffHours = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60);
+        if (diffHours <= 48) {
+            return date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        }
+        return date.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+    };
+    
+    const numPoints = timelinePoints.length;
+    const midIndex = Math.floor(numPoints / 2);
+    
+    return {
+        id: `overall_diag_${bandName}`,
+        name: `Diagnostica ${bandName}`,
+        description: `Diagnostica complessiva della banda a ${bandName}.`,
+        data: timelinePoints,
+        xAxisLabels: [
+            { index: 0, label: formatTimelineLabelDate(range.start) },
+            { index: midIndex > 0 ? midIndex : 1, label: formatTimelineLabelDate(midTime) },
+            { index: numPoints > 0 ? numPoints - 1 : 1, label: formatTimelineLabelDate(range.end) }
+        ]
+    };
+};
+
+// --- Helper per dati vuoti ---
+const createEmptyWifiDiagnostics = (range: TimeRange): { band24: TimelineData; band5: TimelineData } => {
+    const midTime = new Date(range.start.getTime() + (range.end.getTime() - range.start.getTime()) / 2);
+    const formatTimelineLabelDate = (date: Date): string => {
+        const diffHours = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60);
+        if (diffHours <= 48) {
+            return date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        }
+        return date.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+    };
+    
+    return {
+        band24: {
+            id: 'overall_diag_2.4GHz',
+            name: 'Diagnostica 2.4GHz',
+            description: 'Diagnostica complessiva della banda a 2.4GHz.',
+            data: [],
+            xAxisLabels: [
+                { index: 0, label: formatTimelineLabelDate(range.start) },
+                { index: 24, label: formatTimelineLabelDate(midTime) },
+                { index: 47, label: formatTimelineLabelDate(range.end) }
+            ]
+        },
+        band5: {
+            id: 'overall_diag_5GHz',
+            name: 'Diagnostica 5GHz',
+            description: 'Diagnostica complessiva della banda a 5GHz.',
+            data: [],
+            xAxisLabels: [
+                { index: 0, label: formatTimelineLabelDate(range.start) },
+                { index: 24, label: formatTimelineLabelDate(midTime) },
+                { index: 47, label: formatTimelineLabelDate(range.end) }
+            ]
+        }
+    };
+};
+
+// --- Fetch WiFi Problematic Devices ---
+const fetchWifiProblematicDevices = async (
+    accountId: string,
+    range: TimeRange
+): Promise<number> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/wifi-problematic-devices/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato dispositivi problematici per account ${accountId}`);
+                return 0;
+            }
+            throw new Error(`Failed to fetch WiFi problematic devices. Status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        console.log(
+            `📊 Dispositivi WiFi problematici per ${accountId}: ${data.problematic_devices_count}`
+        );
+        
+        return data.problematic_devices_count;
+        
+    } catch (error) {
+        console.error("Error fetching WiFi problematic devices:", error);
+        return 0;
+    }
+};
+
+// --- Fetch WiFi Total Devices ---
+const fetchWifiTotalDevices = async (
+    accountId: string,
+    range: TimeRange
+): Promise<number> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/wifi-total-devices/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato dispositivi totali per account ${accountId}`);
+                return 0;
+            }
+            throw new Error(`Failed to fetch WiFi total devices. Status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        console.log(
+            `📊 Dispositivi WiFi totali per ${accountId}: ${data.total_devices_count}`
+        );
+        
+        return data.total_devices_count;
+        
+    } catch (error) {
+        console.error("Error fetching WiFi total devices:", error);
+        return 0;
+    }
+};
+
+// --- Fetch WiFi Interfering APs ---
+const fetchWifiInterferingAPs = async (
+    accountId: string,
+    range: TimeRange
+): Promise<number> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/wifi-interfering-aps/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato reti interferenti per account ${accountId}`);
+                return 0;
+            }
+            throw new Error(`Failed to fetch WiFi interfering APs. Status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        console.log(
+            `📊 Reti WiFi interferenti per ${accountId}: ${data.interfering_aps}`
+        );
+        
+        return data.interfering_aps;
+        
+    } catch (error) {
+        console.error("Error fetching WiFi interfering APs:", error);
+        return 0;
+    }
+};
+
+// --- Fetch WiFi Score Trend ---
+const fetchWifiScoreTrend = async (
+    accountId: string,
+    range: TimeRange
+): Promise<TimeseriesData[]> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/wifi-score-trend/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato WiFi Score Trend per account ${accountId}`);
+                return generateFallbackWifiScoreTrend(range);
+            }
+            throw new Error(`Failed to fetch WiFi Score Trend. Status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato WiFi Score Trend per ${accountId}, usando fallback`);
+            return generateFallbackWifiScoreTrend(range);
+        }
+        
+        console.log(
+            `📊 WiFi Score Trend per ${accountId}: ${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertWifiScoreTrendToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching WiFi Score Trend:", error);
+        return generateFallbackWifiScoreTrend(range);
+    }
+};
+
+// Helper per convertire
+const convertWifiScoreTrendToTimeseries = (
+    apiData: Array<{ time: string; wifi_index: number | null }>,
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            score: point.wifi_index !== null ? parseFloat(point.wifi_index.toFixed(2)) : null
+        };
+    }).filter(point => point.score !== null);
+};
+
+// Fallback per quando non ci sono dati
+const generateFallbackWifiScoreTrend = (range: TimeRange): TimeseriesData[] => {
+    const seed = 'fallback_wifi_score_trend';
+    return generateTimeseries(range, 'score', 60, 100, seed, true);
+};
+
+// --- Fetch CPE Availability Chart ---
+const fetchCpeAvailabilityChart = async (
+    accountId: string,
+    range: TimeRange
+): Promise<TimeseriesData[]> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/cpe-availability-chart/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato CPE Availability Chart per account ${accountId}`);
+                return generateFallbackCpeAvailability(range);
+            }
+            throw new Error(`Failed to fetch CPE Availability Chart. Status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (!data.has_data || data.timeseries.length === 0) {
+            console.warn(`Nessun dato CPE Availability Chart per ${accountId}, usando fallback`);
+            return generateFallbackCpeAvailability(range);
+        }
+        
+        console.log(
+            `📊 CPE Availability Chart per ${accountId}: ${data.timeseries.length} punti`
+        );
+        
+        // Converti in TimeseriesData
+        return convertCpeAvailabilityToTimeseries(data.timeseries, range);
+        
+    } catch (error) {
+        console.error("Error fetching CPE Availability Chart:", error);
+        return generateFallbackCpeAvailability(range);
+    }
+};
+
+// Helper per convertire
+const convertCpeAvailabilityToTimeseries = (
+    apiData: Array<{
+        time: string;
+        disponibilita: number | null;
+        n_report: number | null;
+        n_hardware_reboot: number | null;
+        n_software_reboot: number | null;
+        n_flap: number | null;
+        n_linit: number | null;
+    }>,
+    range: TimeRange
+): TimeseriesData[] => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    
+    return apiData.map(point => {
+        const pointDate = new Date(point.time);
+        
+        let timeLabel: string;
+        if (diffDays <= 2) {
+            timeLabel = pointDate.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        } else {
+            timeLabel = pointDate.toLocaleDateString('it-IT', { 
+                day: '2-digit', 
+                month: 'short' 
+            });
+        }
+        
+        const tooltipTime = pointDate.toLocaleString('it-IT', { 
+            dateStyle: 'medium', 
+            timeStyle: 'short' 
+        });
+        
+        return {
+            time: timeLabel,
+            tooltipTime,
+            availability: point.disponibilita !== null ? parseFloat(point.disponibilita.toFixed(2)) : null,
+            records: point.n_report || 0
+        };
+    }).filter(point => point.availability !== null);
+};
+
+// Fallback per quando non ci sono dati
+const generateFallbackCpeAvailability = (range: TimeRange): TimeseriesData[] => {
+    const seed = 'fallback_cpe_availability';
+    return generateTimeseries(range, 'availability', 98, 100, seed + 'availability', true)
+        .map((d, i) => ({
+            ...d,
+            records: Math.round(seededRandom(simpleHash(seed + 'availability_records' + i), 5, 30)),
+        }));
+};
+
+
+const generateLineData = async (
+    accountId: string,
+    lineId: string,
+    range: TimeRange,
+    anagraficaOverride?: { [key: string]: string | null },
+    lineIndex?: number
+): Promise<LineData> => {
+  const seed = accountId + lineId;
+  
+  console.log('🚀 Inizio fetch dati per account:', accountId);
+  
+  // 1️⃣ Fetch anagrafica
+  console.log('📋 Fetching anagrafica...');
+  const anagraficaResult = anagraficaOverride ?? await fetchAnagraficaData(accountId);
+  const anagrafica = Object.entries(anagraficaResult).reduce((acc, [key, value]) => {
+      acc[key] = value === null ? 'N/D' : String(value);
+      return acc;
+  }, {} as { [key: string]: string });
+  
+  const technology: 'GPON' | 'ADSL' = anagrafica.tecnologia?.includes('GPON') ? 'GPON' : 'ADSL';
+  console.log('✅ Anagrafica OK - Tecnologia:', technology);
+  const displayLabel = lineIndex !== undefined && lineIndex > 0 
+    ? `Linea ${lineIndex + 1} - ${technology}`
+    : technology;
+
+  const anagraficaId: AnagraficaIdentifier = {
+    id: `anagrafica-${lineIndex ?? 0}`,
+    label: lineIndex !== undefined && lineIndex > 0 
+      ? `Linea ${lineIndex + 1} - ${technology} (${anagrafica.stato || 'N/D'})`
+      : `${technology}`, // First line shows just technology
+    technology: technology,
+    stato: anagrafica.stato || 'N/D'
+  };
+  
+  // 2️⃣ Primo blocco parallelo
+  console.log('📡 Fetching primo blocco dati...');
+  const [
+    cpeEvents,
+    incidentsData,
+    downtime,
+    streamingSaturationTimeline,
+    saturationTime,
+    saturationStreamingTime,
+    wifiScore,
+    cpeAvailability,
+    downtimeTimeline,
+    totalSaturationTimeline,
+    rttData,
+    packetLossData,
+    volumeData,
+    streamingEvents,
+    cpeUnavailabilityTable,
+    adslSyncSpeedData,
+    adslAttenuationData,
+    adslSnrMarginData,
+    wifiBoosterPresence,
+    wifiBoosterRecommendation,
+    wifiProblematicDevicesCount,
+    wifiTotalDevicesCount,
+    wifiInterferingAPs,
+    wifiScoreTrendData,
+    cpeAvailabilityChartData,
+  ] = await Promise.all([
+    fetchCpeEvents(accountId, range).then(r => { console.log('✓ cpeEvents'); return r; }),
+    fetchIncidents(accountId, range).then(r => { console.log('✓ incidents'); return r; }),
+    fetchDisservizi(accountId, range).then(r => { console.log('✓ disservizi'); return r; }),
+    fetchSaturazioneStreamingTimeline(accountId, range).then(r => { console.log('✓ satStreamingTimeline'); return r; }),
+    fetchSaturazione(accountId, range).then(r => { console.log('✓ saturazione'); return r; }),
+    fetchSaturazioneStreaming(accountId, range).then(r => { console.log('✓ satStreaming'); return r; }),
+    fetchWifiScore(accountId, range).then(r => { console.log('✓ wifiScore'); return r; }),
+    fetchCpeAvailability(accountId, range).then(r => { console.log('✓ cpeAvailability'); return r; }),
+    fetchDisserviziTimeline(accountId, range).then(r => { console.log('✓ disserviziTimeline'); return r; }),
+    fetchSaturazioneTimeline(accountId, range).then(r => { console.log('✓ saturazioneTimeline'); return r; }),
+    fetchRtt(accountId, range).then(r => { console.log('✓ rtt'); return r; }),
+    fetchPacketLoss(accountId, range).then(r => { console.log('✓ packetLoss'); return r; }),
+    fetchVolume(accountId, range, technology).then(r => { console.log('✓ volume'); return r; }),
+    fetchStreamingEvents(accountId, range).then(r => { console.log('✓ streamingEvents'); return r; }),
+    fetchCpeUnavailabilityEvents(accountId, range),
+    fetchAdslSyncSpeed(accountId, range, technology).then(r => { console.log('✓ adslSyncSpeed'); return r; }),     // ✅ AGGIUNGI
+    fetchAdslAttenuation(accountId, range, technology).then(r => { console.log('✓ adslAttenuation'); return r; }), // ✅ AGGIUNGI
+    fetchAdslSnrMargin(accountId, range, technology).then(r => { console.log('✓ adslSnrMargin'); return r; }),     // ✅ AGGIUNGI
+    fetchWifiBoosterPresence(accountId).then(r => { console.log('✓ wifiBoosterPresence'); return r; }),             // ✅ AGGIUNGI
+    fetchWifiBoosterRecommendation(accountId, range).then(r => { console.log('✓ wifiBoosterRecommendation'); return r; }), // ✅ AGGIUNGI
+    fetchWifiProblematicDevices(accountId, range).then(r => { console.log('✓ wifiProblematicDevices'); return r; }),  // ✅ ADD THIS
+    fetchWifiTotalDevices(accountId, range).then(r => { console.log('✓ wifiTotalDevices'); return r; }),
+    fetchWifiInterferingAPs(accountId, range).then(r => { console.log('✓ wifiInterferingAPs'); return r; }),
+    fetchWifiScoreTrend(accountId, range).then(r => { console.log('✓ wifiScoreTrend'); return r; }),
+    fetchCpeAvailabilityChart(accountId, range).then(r => { console.log('✓ cpeAvailabilityChart'); return r; }),
+  ]);
+
+  const { band24, band5 } = await fetchWifiDiagnostics(accountId, range);
+
+  console.log('✅ Primo blocco completato');
+
+  // 3️⃣ Secondo blocco parallelo
+  console.log('📡 Fetching secondo blocco dati (dipendenti da tecnologia)...');
+  const [
+    syncSpeedData,
+    ontPowerData,
+    oltPowerData,
+    gponAttenuationData,
+    trafficData,
+    saturationChainData,
+  ] = await Promise.all([
+    fetchSyncSpeed(accountId, range, technology).then(r => { console.log('✓ syncSpeed'); return r; }),
+    fetchOntPower(accountId, range, technology).then(r => { console.log('✓ ontPower'); return r; }),
+    fetchOltPower(accountId, range, technology).then(r => { console.log('✓ oltPower'); return r; }),
+    fetchGponAttenuation(accountId, range, technology).then(r => { console.log('✓ gponAttenuation'); return r; }),
+    fetchTraffic(accountId, range, technology).then(r => { console.log('✓ traffic'); return r; }),
+    fetchSaturationChain(accountId, range).then(r => { console.log('✓ saturationChain'); return r; }),
+  ]);
+  console.log('✅ Secondo blocco completato');
+  const cpeEventsTimeseries = convertCpeTableToTimeseries(cpeUnavailabilityTable, range);
+  const avgSnr = calculateAvgSnr(adslSnrMarginData);
+  const avgAttenuation = calculateAvgAttenuation(adslAttenuationData);
+  // 4️⃣ Parse i dati (veloce, non serve parallelizzare)
+  console.log('✅ Incidents start parsing');
+  const incidentsTableData = parseIncidentsTable(incidentsData);
+  console.log('✅ Incidents parsed');
+  
+  const streamingEventsTable = parseStreamingEvents(streamingEvents);
+  console.log('✅ Streaming events parsed');
+
+  const midTime = new Date(range.start.getTime() + (range.end.getTime() - range.start.getTime()) / 2);
+
+  // ... resto del codice invariato ...
+  const formatTimelineLabelDate = (date: Date): string => {
+    const diffHours = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60);
+    if (diffHours <= 48) {
+        return date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    }
+    return date.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+  };
+
+  const hwReboots = cpeEvents.hardware_reboot;
+  const swReboots = cpeEvents.software_reboot;
+  const flaps = cpeEvents.flap;
+  const inits = cpeEvents.linit;
+
+  const packetLoss = packetLossData.avgPacketLoss ?? (technology === 'GPON' ? 0.1 : 0.5);
+
+  const overviewKpis: Kpi[] = [
+    { id: 'downtime', name: 'Disservizi', value: Math.round(downtime), unit: 'min', status: downtime > 15 ? HealthStatusEnum.Critical : downtime > 5 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Tempo totale di disservizio della linea nel periodo selezionato.', icon: 'unplug' },
+    { id: 'saturationTime', name: 'Saturazione', value: Math.round(saturationTime), unit: 'min', status: saturationTime > 60 ? HealthStatusEnum.Critical : saturationTime > 20 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Tempo totale di saturazione dei link di rete nel periodo selezionato.', icon: 'square-stack' },
+    { id: 'packetLoss', name: 'Packet Drop', value: packetLoss.toFixed(2), unit: '%', status: packetLoss > (technology === 'GPON' ? 0.3 : 1.5) ? HealthStatusEnum.Critical : packetLoss > (technology === 'GPON' ? 0.1 : 0.5) ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Percentuale di pacchetti persi identificato dal sistema PingU.', icon: 'route-off' },
+    { id: 'wifiScore', name: 'Wi-Fi Index', value: Math.round(wifiScore), unit: '/100', status: wifiScore < 70 ? HealthStatusEnum.Critical : wifiScore < 85 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'La media del Wi-Fi score del CPE per periodo selezionato.', icon: 'wifi' },
+    { id: 'cpe_availability', name: 'Disponibilità CPE', value: cpeAvailability.toFixed(2), unit: '%', status: cpeAvailability < 98 ? HealthStatusEnum.Critical : cpeAvailability < 99.5 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'La media della disponibilità del CPE per periodo selezionato.', icon: 'router' },
+  ];
+
+  // --- Timeseries ---
+  const generateTimelinePoints = (key: string, numPoints: number, isDiagnostic: boolean = false): TimelinePoint[] => {
+    const data: TimelinePoint[] = [];
+    const diagnosticCodes = Object.values(DiagnosticCode);
+    
+    for (let i = 0; i < numPoints; i++) {
+        const time = new Date(range.start.getTime() + (i * (range.end.getTime() - range.start.getTime())) / (numPoints - 1));
+        const timeLabel = time.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        
+        const point: TimelinePoint = {
+            time: timeLabel,
+            status: getRandomStatus(simpleHash(seed + key + i))
+        };
+        
+        if (isDiagnostic) {
+            if (point.status !== HealthStatusEnum.Healthy) {
+                point.diagnosticCode = diagnosticCodes[simpleHash(seed + key + i) % diagnosticCodes.length];
+            } else {
+                point.diagnosticCode = DiagnosticCode.WIFI_OK;
+            }
+        } else {
+             if (point.status !== HealthStatusEnum.Healthy) {
+                point.value = seededRandom(simpleHash(seed + key + 'val' + i), 0, 85);
+            } else {
+                point.value = seededRandom(simpleHash(seed + key + 'val' + i), 90, 100);
+            }
+        }
+        data.push(point);
+    }
+    return data;
+  };
+  
+  const generateDeviceBands = (deviceId: string): BandSpecificData[] => {
+        const bands: ('2.4GHz' | '5GHz')[] = ['2.4GHz', '5GHz'];
+        return bands.map(freq => {
+            const bandSeed = seed + deviceId + freq;
+            const bitrate = seededRandom(simpleHash(bandSeed + 'bitrate'), freq === '5GHz' ? 200 : 50, freq === '5GHz' ? 800 : 150);
+            return {
+                frequency: freq,
+                bitrate: { id: `bitrate_${freq}`, name: 'Bitrate', value: bitrate.toFixed(0), unit: 'Mbps', status: bitrate < (freq === '5GHz' ? 100 : 20) ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Velocità di connessione attuale del dispositivo al Wi-Fi.', icon: 'activity' },
+                connectionTime: { id: `connTime_${freq}`, name: 'Tempo Connessione', value: seededRandom(simpleHash(bandSeed + 'connTime'), 1, 24).toFixed(1), unit: 'ore', status: HealthStatusEnum.Healthy, description: 'Tempo trascorso dall\'ultima connessione del dispositivo.', icon: 'clock' },
+                volume: {
+                    id: `volume_${freq}`,
+                    name: `Volume Dati (${freq})`,
+                    description: 'Volume di dati scambiato dal dispositivo nel tempo (per 6 ore).',
+                    data: generateSixHourIntervalTimeseries(range, 'volume', 10, 500, bandSeed + 'volume'),
+                    dataKeys: [{ key: 'volume', color: '#6366f1', name: 'Volume', unit: 'MB' }],
+                    chartType: 'bar',
+                },
+                signalStrength: {
+                    id: `signal_${freq}`,
+                    name: `Potenza Segnale (${freq})`,
+                    description: 'Andamento della potenza del segnale Wi-Fi.',
+                    data: generateTimeseries(range, 'signal', -80, -30, bandSeed + 'signal', true),
+                    dataKeys: [{ key: 'signal', color: '#14b8a6', name: 'Segnale', unit: 'dBm' }],
+                    chartType: 'line',
+                },
+                wifiScore: {
+                    id: `score_timeline_${freq}`,
+                    name: `WiFi Score (${freq})`,
+                    description: 'Andamento del punteggio di qualità Wi-Fi.',
+                    data: generateTimelinePoints(`score_${freq}`, 48, false),
+                    xAxisLabels: [
+                        { index: 0, label: formatTimelineLabelDate(range.start) },
+                        { index: 24, label: formatTimelineLabelDate(midTime) },
+                        { index: 47, label: formatTimelineLabelDate(range.end) }
+                    ]
+                },
+                diagnostics: {
+                    id: `diag_timeline_${freq}`,
+                    name: `Diagnostica (${freq})`,
+                    description: 'Diagnostica della connessione Wi-Fi nel tempo.',
+                    data: generateTimelinePoints(`diag_${freq}`, 48, true),
+                    xAxisLabels: [
+                        { index: 0, label: formatTimelineLabelDate(range.start) },
+                        { index: 24, label: formatTimelineLabelDate(midTime) },
+                        { index: 47, label: formatTimelineLabelDate(range.end) }
+                    ]
+                }
+            };
+        });
+  };
+
+    const deviceNames = [
+        "Mario Rossi's iPhone", "Smart TV Salotto", "PC-Ufficio", "Termostato Intelligente",
+        "iPad di Anna", "Google Home", "PlayStation 5", "Portatile Lavoro"
+    ];
+
+    const wifiDevices: WifiDevice[] = Array.from({ length: seededRandom(simpleHash(seed + 'numDev'), 4, 8) }, (_, i) => {
+        const bands = generateDeviceBands(`device${i}`);
+        const hasIssue = bands.some(band => band.diagnostics.data.some(d => d.status !== HealthStatusEnum.Healthy));
+        return {
+            id: `device-${i}`,
+            name: deviceNames[i % deviceNames.length],
+            type: ['Smartphone', 'Smart TV', 'PC', 'IoT', 'Tablet', 'Smart Speaker', 'Console', 'Laptop'][i % 8],
+            macAddress: `00:1B:44:11:2D:${(10 + i).toString(16).toUpperCase()}`,
+            status: 'Connected',
+            bands: bands,
+            signalStrength: seededRandom(simpleHash(seed + `devsignal${i}`), -80, -30),
+            currentBand: seededRandom(simpleHash(seed + `devband${i}`), 0, 1) > 0.3 ? '5GHz' : '2.4GHz',
+        };
+    });
+
+    const problematicDevicesCount = wifiDevices.filter(d => 
+        d.bands.some(b => 
+            b.diagnostics.data.some(p => p.diagnosticCode !== DiagnosticCode.WIFI_OK)
+        )
+    ).length;
+
+    const boosterNeeded = wifiScore < 75;
+
+    const lineQualityKpis: Kpi[] = technology === 'GPON'
+    ? []
+    : [ // ADSL KPIs
+        { id: 'snr', name: 'SNR Margin', value: avgSnr !== null ? avgSnr.toFixed(1) : 'N/D', unit: 'dB', status: HealthStatusEnum.Healthy, description: 'Signal-to-Noise Ratio Margin. Valori più alti indicano una linea più stabile.', icon: 'activity' },
+        { id: 'attenuation_kpi', name: 'Attenuazione', value: avgAttenuation !== null ? avgAttenuation.toFixed(1) : 'N/D', unit: 'dB', status: HealthStatusEnum.Healthy, description: 'Degradazione del segnale sulla linea. Valori più bassi sono migliori.', icon: 'activity' },
+    ];
+    
+    const lineQualityCharts: ChartData[] = [
+        {
+            id: 'downstream_trend',
+            name: 'Andamento Velocità Downstream',
+            description: 'Andamento della velocità di allineamento in downstream nel tempo.',
+            data: syncSpeedData,
+            dataKeys: [
+                { key: 'downstream', color: '#3b82f6', name: 'Downstream', unit: 'Mbps' },
+            ],
+            chartType: 'line',
+        },
+        {
+            id: 'sync_speed',
+            name: 'Velocità Linea Rame',
+            description: 'Andamento della velocità di allineamento della linea nel tempo.',
+            data: adslSyncSpeedData,
+            dataKeys: [
+                { key: 'downstream', color: '#3b82f6', name: 'Downstream', unit: 'Mbps' },
+                { key: 'upstream', color: '#38bdf8', name: 'Upstream', unit: 'Mbps' },
+            ],
+            chartType: 'line',
+            requiredTechnology: ['ADSL'],
+        },
+        { 
+            id: 'attenuation', 
+            name: 'Attenuazione Linea Rame', 
+            description: 'Degradazione del segnale sulla linea.', 
+            data: adslAttenuationData, 
+            dataKeys: [{ key: 'attenuation', name: 'Attenuazione', color: '#f59e0b', unit: 'dB' }], 
+            chartType: 'line', 
+            requiredTechnology: ['ADSL'] 
+        },
+        {
+            id: 'snr_margin',
+            name: 'SNR Margin Linea Rame',
+            description: 'Andamento del margine segnale-rumore (SNR).',
+            data: adslSnrMarginData,
+            dataKeys: [{ key: 'snr', name: 'SNR Margin', color: '#10b981', unit: 'dB' }],
+            chartType: 'line',
+            requiredTechnology: ['ADSL']
+        },
+        {
+            id: 'ont_power',
+            name: 'ONT Rx/Tx Power',
+            description: 'Potenza del segnale ottico trasmesso e ricevuto dal modem.',
+            data: ontPowerData,
+            dataKeys: [
+                { key: 'power_rx', name: 'Potenza Ricevuta (RX)', color: '#14b8a6', unit: 'dBm' },
+                { key: 'power_tx', name: 'Potenza Trasmessa (TX)', color: '#22d3ee', unit: 'dBm' }
+            ],
+            chartType: 'line',
+            requiredTechnology: ['GPON']
+        },
+        {
+            id: 'olt_power',
+            name: 'OLT Rx/Tx Power',
+            description: 'Potenza del segnale ottico trasmesso e ricevuto dall\'OLT.',
+            data: oltPowerData,
+            dataKeys: [
+                { key: 'power_rx_olt', name: 'Potenza Ricevuta (RX)', color: '#0d9488', unit: 'dBm' },
+                { key: 'power_tx_olt', name: 'Potenza Trasmessa (TX)', color: '#06b6d4', unit: 'dBm' }
+            ],
+            chartType: 'line',
+            requiredTechnology: ['GPON']
+        },
+        {
+            id: 'gpon_attenuation',
+            name: 'Attenuazione Down/Up',
+            description: 'Attenuazione del segnale ottico sulla linea.',
+            data: gponAttenuationData,
+            dataKeys: [
+                { key: 'attenuation_down', name: 'Attenuazione Downstream', color: '#f59e0b', unit: 'dB' },
+                { key: 'attenuation_up', name: 'Attenuazione Upstream', color: '#facc15', unit: 'dB' }
+            ],
+            chartType: 'line',
+            requiredTechnology: ['GPON']
+        },
+    ];
+
+    const lineQualityStatusTimelines: StatusTimelineData[] = [
+        { 
+           id: 'semafori_linea_rame', 
+           name: 'Semafori Linea Rame', 
+           description: 'Stato della linea per upstream e downstream.',
+           startTime: range.start.getTime(),
+           endTime: range.end.getTime(),
+           tracks: [
+               { name: 'semaforo_down', statusText: 'linea ok', status: HealthStatusEnum.Healthy, startTime: range.start.getTime(), endTime: range.end.getTime() },
+               { name: 'semaforo_up', statusText: 'linea ok', status: HealthStatusEnum.Healthy, startTime: range.start.getTime(), endTime: range.end.getTime() }
+           ],
+           requiredTechnology: ['ADSL'],
+       },
+   ];
+    
+    
+    const cpeAvailabilityData = generateTimeseries(range, 'availability', 98, 100, seed + 'availability', true)
+      .map((d, i) => ({
+        ...d,
+        records: Math.round(seededRandom(simpleHash(seed + 'availability_records' + i), 5, 30)),
+      }));
+
+    const countDisserviziEvents = (timeline: TimelinePoint[]): number => {
+        let eventCount = 0;
+        let wasDown = false;
+        
+        for (const point of timeline) {
+            const isDown = point.status === HealthStatusEnum.Critical;
+            
+            // Conta ogni transizione da "ok" a "down"
+            if (isDown && !wasDown) {
+                eventCount++;
+            }
+            
+            wasDown = isDown;
+        }
+        
+        return eventCount;
+    };
+
+
+  return {
+    lineId,
+    anagraficaId,
+    stato: anagrafica.stato || "N/D",
+    technology: anagrafica.tecnologia || "N/D",
+    plan: 'Family Plan',
+    cpeModel: anagrafica['cpe type'] || "N/D",
+    cpeRelease: anagrafica['cpe release'] || "N/D",
+    profileDownstream: anagrafica['profilo downstream'] || "N/D",
+    profileUpstream: anagrafica['profilo upstream'] || "N/D",
+    classDownstream: anagrafica['class downstream'] || "N/D",
+    classUpstream: anagrafica['class upstream'] || "N/D",
+    overview: {
+        kpis: overviewKpis,
+        charts: [],
+    },
+    network: {
+        kpis: [
+          { 
+              id: 'rtt', 
+              name: 'Latenza (RTT)',
+              value: rttData.avgRtt.toFixed(1), 
+              unit: 'ms', 
+              status: rttData.avgRtt > 50 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, 
+              description: 'Round Trip Time medio dei pacchetti.', 
+              icon: 'timer' 
+          },
+          { 
+              id: 'packetLoss', 
+              name: 'Packet Drop', 
+              value: packetLossData.avgPacketLoss.toFixed(2), 
+              unit: '%', 
+              status: packetLossData.avgPacketLoss > (technology === 'GPON' ? 0.3 : 1.5) 
+                ? HealthStatusEnum.Critical 
+                : packetLossData.avgPacketLoss > (technology === 'GPON' ? 0.1 : 0.5) 
+                ? HealthStatusEnum.Warning 
+                : HealthStatusEnum.Healthy, 
+              description: 'Percentuale di pacchetti dati persi.', 
+              icon: 'route-off' 
+          }
+      ],
+        tables: [],
+        charts: [
+            { id: 'rtt_chart', name: 'Andamento Latenza', description: 'Variazione della latenza nel tempo', data: rttData.timeseries, dataKeys: [{ key: 'rtt', color: '#8b5cf6', name: 'RTT', unit: 'ms'}], chartType: 'line' },
+            { id: 'packetloss_chart', name: 'Andamento Perdita Pacchetti', description: 'Variazione della perdita pacchetti nel tempo', data: packetLossData.timeseries, dataKeys: [{ key: 'loss', color: '#ec4899', name: 'Packet Loss', unit: '%' }], chartType: 'area' },
+        ]
+    },
+    lineQuality: {
+        kpis: lineQualityKpis,
+        charts: lineQualityCharts,
+        statusTimelines: lineQualityStatusTimelines,
+    },
+    saturation: {
+        kpis: [
+             { id: 'totalSaturationTime', name: 'Tempo Totale Saturazione', value: Math.round(saturationTime), unit: 'min', status: overviewKpis.find(k=>k.id==='saturationTime')?.status || HealthStatusEnum.Healthy, description: 'Tempo totale di saturazione dei link di rete nel periodo selezionato.', icon: 'square-stack' },
+             { id: 'streamingSaturationTime', name: 'Tempo Saturazione Streaming', value: Math.round(saturationStreamingTime), unit: 'min', status: saturationStreamingTime > 30 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Tempo di saturazione attribuibile a eventi di streaming video ad alto bitrate.', icon: 'square-stack' },
+        ],
+        timelines: [
+            {
+                id: 'total_saturation_timeline',
+                name: 'Saturazione Totale',
+                description: 'Andamento della saturazione totale della rete nel periodo selezionato.',
+                data: totalSaturationTimeline,
+                xAxisLabels: [
+                    { index: 0, label: formatTimelineLabelDate(range.start) },
+                    { index: 48, label: formatTimelineLabelDate(midTime) },
+                    { index: 95, label: formatTimelineLabelDate(range.end) }
+                ]
+            },
+            {
+                id: 'streaming_saturation_timeline',
+                name: 'Saturazione (Streaming)',
+                description: 'Andamento della saturazione causata da eventi di streaming nel periodo selezionato.',
+                data: streamingSaturationTimeline,
+                 xAxisLabels: [
+                    { index: 0, label: formatTimelineLabelDate(range.start) },
+                    { index: 48, label: formatTimelineLabelDate(midTime) },
+                    { index: 95, label: formatTimelineLabelDate(range.end) }
+                ]
+            }
+        ],
+        saturationChainChart: await fetchSaturationChain(accountId, range).then(data => parseSaturationChainData(data, range)),
+    },
+    disservizi: {
+        kpis: [
+            { id: 'totalDowntime', name: 'Tempo Totale Disservizio', value: Math.round(downtime), unit: 'min', status: overviewKpis.find(k=>k.id==='downtime')?.status || HealthStatusEnum.Healthy, description: 'Tempo totale di disconnessione della linea nel periodo selezionato.', icon: 'unplug' },
+            { id: 'numDowntime', name: 'Eventi di disservizio', value: countDisserviziEvents(downtimeTimeline), status: HealthStatusEnum.Healthy, description: 'Numero di eventi di disconnessione.', icon: 'shield-exclamation' }
+        ],
+        timelines: [
+            {
+                id: 'downtime_timeline',
+                name: 'Andamento Disservizi',
+                description: 'Visualizzazione degli eventi di disservizio nel periodo selezionato.',
+                data: downtimeTimeline,//generateTimelinePoints('downtime_events', 96),
+                xAxisLabels: [
+                    { index: 0, label: formatTimelineLabelDate(range.start) },
+                    { index: 48, label: formatTimelineLabelDate(midTime) },
+                    { index: 95, label: formatTimelineLabelDate(range.end) }
+                ]
+            }
+        ],
+        tables: [incidentsTableData]
+    },
+    wifi: {
+        kpis: [
+            { id: 'wifi_score', name: 'Wi-Fi Index', value: Math.round(wifiScore), unit: '/100', status: overviewKpis.find(k=>k.id==='wifiScore')?.status || HealthStatusEnum.Healthy, description: 'Punteggio complessivo della qualità della rete Wi-Fi domestica.', icon: 'wifi' },
+            { id: 'wifi_problematicDevices', name: 'Dispositivi Problematici', value: `${wifiProblematicDevicesCount}/${wifiTotalDevicesCount}`, status: problematicDevicesCount > 0 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Dispositivi con problemi di connessione (X) sul totale dei dispositivi connessi (Y).', icon: 'shield-exclamation' },
+            { id: 'wifi_interferingAPs', name: 'Reti Interferenti', value: wifiInterferingAPs, status: HealthStatusEnum.Healthy, description: 'Numero di altre reti Wi-Fi che potrebbero causare interferenza.', icon: 'radio-tower' },
+            { 
+            id: 'presenza_booster', 
+            name: 'Presenza Booster', 
+            value: wifiBoosterPresence === 'BOOSTER PRESENTE' ? 'Sì' : wifiBoosterPresence === 'BOOSTER NON PRESENTE' ? 'No' : 'N/D',  // ✅ USA IL DATO REALE
+            status: HealthStatusEnum.Healthy, 
+            description: "Indica se è presente un booster Wi-Fi nella rete domestica.", 
+            icon: 'radio-tower' 
+        },
+        { 
+            id: 'wifi_booster_needed', 
+            name: 'Booster consigliato', 
+            value: wifiBoosterRecommendation === 'BOOSTER CONSIGLIATO' ? 'Consigliato' : wifiBoosterRecommendation === 'BOOSTER NON NECESSARIO' ? 'Non Necessario' : 'N/D',  // ✅ USA IL DATO REALE
+            status: wifiBoosterRecommendation === 'BOOSTER CONSIGLIATO' ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, 
+            description: "Indica se è consigliato l'uso di un Wi-Fi booster per migliorare la copertura.", 
+            icon: 'radio-tower' 
+        }
+        ],
+        charts: [
+             { id: 'wifiScoreTrend', name: 'Andamento WiFi Score', description: 'Variazione del punteggio di qualità del Wi-Fi nel tempo', data: wifiScoreTrendData, dataKeys: [{ key: 'score', color: '#10b981', name: 'Score', unit: '%' }], chartType: 'area' },
+        ],
+        devices: wifiDevices,
+        bandDiagnostics: [band24, band5],
+    },
+    cpeHealth: {
+        kpis: [
+            { id: 'cpe_availability', name: 'Disponibilità CPE', value: cpeAvailability.toFixed(2), unit: '%', status: overviewKpis.find(k=>k.id==='cpe_availability')?.status || HealthStatusEnum.Healthy, description: 'Percentuale di tempo in cui il modem è online.', icon: 'router' },
+            { id: 'cpe_hw_reboot', name: 'Hardware Reboot', value: hwReboots, status: hwReboots > 0 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Numero di riavvii hardware del modem.', icon: 'router' },
+            { id: 'cpe_sw_reboot', name: 'Software Reboot', value: swReboots, status: swReboots > 2 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Numero di riavvii software del modem.', icon: 'router' },
+            { id: 'cpe_flap', name: 'Flap', value: flaps, status: flaps > 5 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Numero di disconnessioni e riconnessioni rapide (flap) della linea.', icon: 'router' },
+            { id: 'cpe_init', name: 'Linit', value: inits, status: inits > 1 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Numero di procedure di inizializzazione della linea.', icon: 'router' },
+        ],
+        cpeInfo: [
+            { property: 'Modello', value: anagrafica['cpe type'] || "N/D" },
+            { property: 'Firmware', value: anagrafica['cpe release'] || "N/D" },
+            { property: 'Profilo', value: `${anagrafica['profilo downstream'] || "N/D"}/${anagrafica['profilo upstream'] || "N/D"} Mbps` },
+        ],
+        charts: [
+            {
+                id: 'cpe_availability_chart',
+                name: 'Andamento Disponibilità CPE',
+                description: 'Variazione della disponibilità del modem nel tempo.',
+                data: cpeAvailabilityChartData,
+                dataKeys: [{ key: 'availability', color: '#10b981', name: 'Disponibilità', unit: '%' }],
+                chartType: 'area'
+            },
+            {
+                id: 'cpe_events_chart',
+                name: 'Andamento Eventi',
+                description: 'Numero di eventi hardware, software, flap e init registrati dal modem.',
+                data: cpeEventsTimeseries,
+                dataKeys: [
+                    { key: 'hardware', name: 'HW Reboot', color: '#ef4444' },
+                    { key: 'software', name: 'SW Reboot', color: '#f59e0b' },
+                    { key: 'flap', name: 'Flap', color: '#a855f7' },
+                    { key: 'init', name: 'Init', color: '#3b82f6' },
+                ],
+                chartType: 'bar'
+            }
+        ],
+        tables: [
+            await fetchCpeUnavailabilityEvents(accountId, range)
+        ]
+    },
+    traffico: {
+        charts: [
+            {
+                id: 'traffic_speed',
+                name: 'Traffico (Mbps)',
+                description: 'Andamento del traffico di rete (download) con granularità a 15 minuti.',
+                data: trafficData.timeseries,
+                dataKeys: [
+                    { key: 'downstream', color: '#3b82f6', name: 'Downstream', unit: 'Mbps' },
+                ],
+                chartType: 'area'
+            },
+            {
+                id: 'traffic_volume',
+                name: 'Volume Dati (GB)',
+                description: 'Volume totale di dati scambiati, per giorno.',
+                data: volumeData,
+                dataKeys: [
+                    { key: 'total', color: '#6366f1', name: 'Volume Totale', unit: 'GB' },
+                ],
+                chartType: 'bar'
+            }
+        ],
+        streamingEvents: streamingEventsTable,
+    }
+  };
+};
+
+// --- Main Data Generation Function ---
+
+export const generateMockData = async (accountId: string, range: TimeRange): Promise<CustomerData> => {
+    // The main customer info is based on the anagrafica data.
+    const anagraficaResult = await fetchAnagraficaData(accountId);
+    const anagraficaRecords = (anagraficaResult as any).__records;
+    console.log('[anagrafica] records received:', Array.isArray(anagraficaRecords) ? anagraficaRecords.length : 0);
+    const anagraficaRows: Array<{ [key: string]: string | null }> = Array.isArray(anagraficaRecords) && anagraficaRecords.length > 0
+        ? anagraficaRecords
+        : [anagraficaResult];
+    console.log('🔍 anagraficaRows details:', {
+        count: anagraficaRows.length,
+        technologies: anagraficaRows.map(row => row.tecnologia || row.Tecnologia),
+        accountNumbers: anagraficaRows.map(row => row.account_number || row['Account Number']),
+        fullRows: anagraficaRows
+    });
+    const anagrafica = Object.entries(anagraficaRows[0]).reduce((acc, [key, value]) => {
+      acc[key] = value === null ? 'N/D' : String(value);
+      return acc;
+    }, {} as { [key: string]: string });
+
+    const ticketData = await fetchTickets(accountId, range);
+    const ticketTableData = parseTicketData(ticketData);
+    
+    const openTickets = ticketTableData.rows.filter(r => {
+        const statusNode = r['stato'] as React.ReactElement<{ children: string }>;
+        return statusNode && statusNode.props.children === 'Aperto';
+    }).length;
+    
+    const openTicketsStatus = openTickets > 1 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy;
+    
+    // Check if any tickets were opened in the last 7 days
+    const recentTickets = ticketTableData.rows.filter(r => {
+        const openDateStr = r['data apertura'] as string;
+        if (!openDateStr || openDateStr === '–') return false;
+        
+        const parts = openDateStr.replace(',', '').split(' ');
+        if (parts.length < 3) return false;
+        
+        const day = parseInt(parts[0]);
+        const monthStr = parts[1];
+        const year = parseInt(parts[2]);
+        
+        const months: { [key: string]: number } = { 
+            'gen': 0, 'feb': 1, 'mar': 2, 'apr': 3, 'mag': 4, 'giu': 5, 
+            'lug': 6, 'ago': 7, 'set': 8, 'ott': 9, 'nov': 10, 'dic': 11 
+        };
+        const month = months[monthStr];
+        
+        if (isNaN(day) || month === undefined || isNaN(year)) return false;
+        
+        const openDate = new Date(year, month, day);
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+        
+        return openDate >= sevenDaysAgo;
+    }).length;
+
+    const totalTicketsStatus = recentTickets > 0 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy;
+
+    const tickets: TicketData = {
+        kpis: [
+            { 
+                id: 'tickets_open', 
+                name: 'Ticket Aperti', 
+                value: openTickets, 
+                status: openTicketsStatus, 
+                description: 'Numero di ticket di supporto attualmente aperti.', 
+                icon: 'ticket' 
+            },
+            { 
+                id: 'tickets_total', 
+                name: 'Ticket', 
+                value: recentTickets, 
+                status: totalTicketsStatus, 
+                description: 'Numero di ticket aperti negli ultimi 7 giorni.', 
+                icon: 'ticket' 
+            },
+            { 
+                id: 'avg_resolution_time', 
+                name: 'Risoluzione Media', 
+                value: seededRandom(simpleHash(accountId), 2, 8).toFixed(1), 
+                unit: 'ore', 
+                status: HealthStatusEnum.Healthy, 
+                description: 'Tempo medio per la risoluzione dei ticket.', 
+                icon: 'clock' 
+            },
+        ],
+        tables: [ticketTableData], // 👈 Usa i dati reali
+    };
+    
+    const lines = await Promise.all(
+        anagraficaRows.map((record, idx) =>
+            generateLineData(accountId, `${accountId}-line-${idx + 1}`, range, record, idx)
+        )
+    );
+    
+    console.log(`[anagrafica] ${lines.length} line(s) generated:`, 
+      lines.map(l => `${l.anagraficaId?.label} (${l.technology})`).join(', ')
+    );
+    
+    // ✅ Flag for multiple anagrafics
+    const hasMultipleAnagrafics = lines.length > 1;
+
+    const overallStatus = lines.some(line => 
+        line.overview.kpis.some(kpi => kpi.status === HealthStatusEnum.Critical)
+    ) ? HealthStatusEnum.Critical : HealthStatusEnum.Healthy;
+
+    return {
+        info: {
+            name: 'Mario Rossi',
+            accountId: accountId,
+            status: overallStatus,
+            activationDate: anagrafica['data attivazione'] || "N/D",
+            userSegment: anagrafica.segmento === 'res' ? 'Residential' : 'Business',
+            comune: anagrafica.comune || "N/D",
+            man: anagrafica.man || "N/D",
+            pop: anagrafica.pop || "N/D",
+        },
+        lines,
+        hasMultipleAnagrafics,
+        tickets,
+    };
+};
+
+// --- Mobile Data Generation ---
+
+const generateMobileAnagrafica = (seed: number): MobileAnagraficaData => {
+  return {
+      anagrafica: {
+        account_number: `335-123${seededRandom(seed, 1000, 9999).toFixed(0)}`,
+        status: 'Active',
+        data_attivazione: new Date(new Date().getTime() - seededRandom(seed, 30, 1000) * 24 * 3600 * 1000).toISOString().split('T')[0],
+        rap: 'Radiomobile',
+        core: 'Core A',
+        imsi: `222100${seededRandom(seed, 100000000, 999999999).toFixed(0)}`,
+      },
+      device: {
+        vendor: ['Apple', 'Samsung', 'Xiaomi'][seededRandom(seed, 0, 2.9).toFixed(0)],
+        modello: ['iPhone 15 Pro', 'Galaxy S24', '14 Ultra'][seededRandom(seed, 0, 2.9).toFixed(0)],
+        'anno di rilascio': '2023',
+        tecnologia: '5G',
+        volte: seededRandom(seed, 0, 1) > 0.2 ? 'Abilitato' : 'Disabilitato',
+        tac: `354876${seededRandom(seed, 10, 99).toFixed(0)}`,
+      },
+      areaGeografica: {
+        comune: 'Roma',
+        provincia: 'RM',
+        regione: 'Lazio',
+        mobilità: 'Stanziale',
+      }
+  };
+};
+
+// --- Interfacce per Mobile ---
+interface MobileAnagraficaAccount {
+    account_number: string | null;
+    imsi: string;
+    msisdn: string | null;
+    rap: string | null;
+    core: string | null;
+    status: string | null;
+    data_attivazione: string | null;
+    segment: string | null;
+}
+
+interface MobileAnagraficaDevice {
+    tac: string | null;
+    vendor: string | null;
+    modello: string | null;
+    anno_di_rilascio: string | null;
+    tecnologia: string | null;
+    volte: string | null;
+}
+
+interface MobileAnagraficaGeo {
+    comune: string | null;
+    provincia: string | null;
+    regione: string | null;
+    mobilita: string | null;
+}
+
+interface MobileAnagraficaResponse {
+    imsi: string;
+    anagrafica: MobileAnagraficaAccount;
+    device: MobileAnagraficaDevice;
+    area_geografica: MobileAnagraficaGeo;
+    has_data: boolean;
+}
+
+// --- Interfaccia per la risposta ---
+interface MobileAnagraficaAPIResponse {
+    account_id: string;
+    imsi_list: Array<{
+        imsi: string;
+        msisdn: string | null;
+        anagrafica: MobileAnagraficaAccount;
+        device: MobileAnagraficaDevice;
+        area_geografica: MobileAnagraficaGeo;
+    }>;
+    has_data: boolean;
+    num_imsi: number;
+}
+
+// --- Fetch Mobile Anagrafica by Account ID ---
+const fetchMobileAnagraficaByAccount = async (
+    accountId: string,
+    range: TimeRange
+): Promise<MobileAnagraficaData[]> => {
+    try {
+        const startTime = range.start.toISOString();
+        const endTime = range.end.toISOString();
+        
+        const url = `http://127.0.0.1:8000/api/mobile-anagrafica/${accountId}?start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}`;
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn(`Nessun dato mobile per account ${accountId}`);
+                return [];
+            }
+            throw new Error(`Failed to fetch mobile anagrafica. Status: ${response.status}`);
+        }
+        
+        const data: MobileAnagraficaAPIResponse = await response.json();
+        
+        if (!data.has_data || data.imsi_list.length === 0) {
+            console.warn(`Nessun IMSI per account ${accountId}`);
+            return [];
+        }
+        
+        console.log(`📱 Mobile Anagrafica per ${accountId}: ${data.num_imsi} IMSI caricati`);
+        
+        // Converti ogni IMSI in formato MobileAnagraficaData
+        return data.imsi_list.map(imsiData => ({
+            anagrafica: {
+                account_number: imsiData.anagrafica.account_number || accountId,
+                status: imsiData.anagrafica.status || 'Unknown',
+                data_attivazione: imsiData.anagrafica.data_attivazione || 'N/D',
+                rap: imsiData.anagrafica.rap || 'N/D',
+                core: imsiData.anagrafica.core || 'N/D',
+                imsi: imsiData.imsi,
+            },
+            device: {
+                vendor: imsiData.device.vendor || 'N/D',
+                modello: imsiData.device.modello || 'N/D',
+                'anno di rilascio': imsiData.device.anno_di_rilascio || 'N/D',
+                tecnologia: imsiData.device.tecnologia || 'N/D',
+                volte: imsiData.device.volte || 'N/D',
+                tac: imsiData.device.tac || 'N/D',
+            },
+            areaGeografica: {
+                comune: imsiData.area_geografica.comune || 'N/D',
+                provincia: imsiData.area_geografica.provincia || 'N/D',
+                regione: imsiData.area_geografica.regione || 'N/D',
+                mobilità: imsiData.area_geografica.mobilita || 'N/D',
+            }
+        }));
+        
+    } catch (error) {
+        console.error("Error fetching mobile anagrafica:", error);
+        return [];
+    }
+};
+
+const generateMobileDataVolume = (range: TimeRange, seed: number): DataVolumeData => {
+    const totalVolume = seededRandom(seed, 50, 200);
+    const volume5G = totalVolume * seededRandom(seed, 0.6, 0.9);
+    const volume4G = totalVolume - volume5G;
+
+    return {
+        totalVolume: { id: 'total_volume', name: 'Volume Dati Totale', value: totalVolume.toFixed(1), unit: 'GB' },
+        volumeByTech: {
+            id: 'volume_by_tech',
+            name: 'Volume Dati per Tecnologia',
+            description: 'Suddivisione del volume dati per tecnologia di rete.',
+            chartType: 'doughnut',
+            // Fix: Add placeholder 'time' property to satisfy TimeseriesData type for doughnut charts
+            data: [{ time: 'volume', '5G': volume5G, '4G': volume4G }],
+            dataKeys: [
+                { key: '5G', name: '5G', color: '#6366f1' },
+                { key: '4G', name: '4G', color: '#a855f7' },
+            ]
+        },
+        dailyTrend: {
+            id: 'daily_data_trend',
+            name: 'Trend Giornaliero',
+            description: 'Andamento del volume dati per giorno e tecnologia.',
+            chartType: 'bar',
+            data: generateStackedTimeseries(range, ['5G', '4G'], 5, 20, String(seed)),
+            dataKeys: [
+                 { key: '5G', name: '5G', color: '#6366f1', unit: 'GB' },
+                 { key: '4G', name: '4G', color: '#a855f7', unit: 'GB' },
+            ]
+        }
+    };
+};
+
+const generateMobileVoiceTraffic = (range: TimeRange, seed: number): VoiceTrafficData => {
+    return {
+        callKpis: [
+            { id: 'mo_volte', name: 'Chiamate VoLTE (uscita)', value: seededRandom(seed, 50, 200).toFixed(0) },
+            { id: 'mt_volte', name: 'Chiamate VoLTE (entrata)', value: seededRandom(seed + 1, 40, 180).toFixed(0) },
+            { id: 'mo_csfb', name: 'Chiamate CSFB (uscita)', value: seededRandom(seed + 2, 5, 20).toFixed(0) },
+            { id: 'mt_csfb', name: 'Chiamate CSFB (entrata)', value: seededRandom(seed + 3, 5, 15).toFixed(0) },
+        ],
+        volteShare: {
+            id: 'volte_share',
+            name: 'Quota VoLTE',
+            value: parseFloat(seededRandom(seed, 85, 99).toFixed(1)),
+            description: 'Percentuale di chiamate effettuate su rete VoLTE.'
+        },
+        callTrend: {
+            id: 'call_trend',
+            name: 'Trend Chiamate Giornaliero',
+            description: 'Andamento del numero di chiamate per giorno.',
+            chartType: 'bar',
+            data: generateStackedTimeseries(range, ['VoLTE', 'CSFB'], 10, 50, String(seed + 'calls')),
+            dataKeys: [
+                 { key: 'VoLTE', name: 'VoLTE', color: '#10b981' },
+                 { key: 'CSFB', name: 'CSFB', color: '#f59e0b' },
+            ]
+        }
+    };
+};
+
+
+const generateMobileVoicePerformance = (range: TimeRange, seed: number, isProblematic: boolean = false): VoicePerformanceData => {
+    const dropValue = isProblematic ? seededRandom(seed, 10.1, 15) : seededRandom(seed, 0.1, 0.8);
+    const nerValue = isProblematic ? parseFloat(seededRandom(seed, 80, 84.9).toFixed(1)) : parseFloat(seededRandom(seed, 95, 99.5).toFixed(1));
+    
+    return {
+        performanceKpis: [
+            { id: 'drop_call_rate', name: 'Chiamate Cadute', value: dropValue.toFixed(2), unit: '%' },
+            { id: 'repeat_call_rate', name: 'Chiamate Ripetute', value: seededRandom(seed + 1, 0.5, 3).toFixed(2), unit: '%' },
+            { id: 'setup_time_medio', name: 'Tempo Setup Medio', value: seededRandom(seed + 2, 1, 3).toFixed(1), unit: 's' },
+        ],
+        ner: {
+            id: 'ner',
+            name: 'NER',
+            value: nerValue,
+            description: 'Network Effectiveness Ratio: probabilità che una chiamata vada a buon fine.'
+        },
+        dropTrend: {
+            id: 'drop_trend',
+            name: 'Trend Chiamate Cadute',
+            description: 'Andamento della percentuale di chiamate cadute nel tempo.',
+            chartType: 'bar',
+            data: generateTimeseries(range, 'drop', 0, 1, String(seed + 'drop')).map(d => ({...d, drop: Math.round(seededRandom(simpleHash(d.time as string), 0, 50))})),
+            dataKeys: [{ key: 'drop', name: 'Chiamate Cadute', color: '#ef4444' }]
+        },
+        repeatTrend: {
+            id: 'repeat_trend',
+            name: 'Trend Chiamate Ripetute',
+            description: 'Andamento della percentuale di chiamate ripetute nel tempo.',
+            chartType: 'bar',
+            data: generateTimeseries(range, 'repeat', 0, 4, String(seed + 'repeat')).map(d => ({...d, repeat: Math.round(seededRandom(simpleHash(d.time as string), 0, 50))})),
+            dataKeys: [{ key: 'repeat', name: 'Chiamate Ripetute', color: '#f59e0b' }]
+        }
+    };
+};
+
+export const generateMobileMockData = async (accountId: string, range: TimeRange): Promise<MobileCustomerData> => {
+    console.log('🚀 generateMobileMockData START', accountId);
+    
+    const seed = simpleHash(accountId);
+    console.log('✅ seed generated', seed);
+
+    const ticketTableData = parseTicketData(rawTicketData);
+    const openTickets = ticketTableData.rows.filter(r => {
+        const statusNode = r['stato'] as React.ReactElement<{ children: string }>;
+        return statusNode && statusNode.props.children === 'Aperto';
+    }).length;
+
+    const ticketStatus = openTickets > 2 ? HealthStatusEnum.Critical : openTickets > 1 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy;
+    
+    const tickets: TicketData = {
+        kpis: [
+            { id: 'tickets_open', name: 'Ticket Aperti', value: openTickets, status: ticketStatus, description: 'Numero di ticket di supporto attualmente aperti.', icon: 'ticket' },
+            { id: 'tickets_total', name: 'Ticket Totali', value: ticketTableData.rows.length, status: HealthStatusEnum.Healthy, description: 'Numero di ticket totali nel periodo.', icon: 'ticket' },
+            { id: 'avg_resolution_time', name: 'Risoluzione Media', value: seededRandom(seed, 2, 8).toFixed(1), unit: 'ore', status: HealthStatusEnum.Healthy, description: 'Tempo medio per la risoluzione dei ticket.', icon: 'clock' },
+        ],
+        tables: [ticketTableData],
+    };
+
+    // ✅ Fetch tutti gli IMSI per questo account in una sola chiamata
+    const anagraficaList = await fetchMobileAnagraficaByAccount(accountId, range);
+    
+    // Se non ci sono dati reali, usa fallback
+    if (anagraficaList.length === 0) {
+        const numImsis = accountId === '123' ? 1 : 2;
+        
+        const imsis: ImsiData[] = Array.from({ length: numImsis }, (_, i) => {
+            const imsiSeed = seed + i;
+            const anagrafica = generateMobileAnagrafica(imsiSeed);
+            const isProblematic = accountId === '12345' && i === 1;
+            
+            return {
+                imsi: anagrafica.anagrafica.imsi,
+                msisdn: anagrafica.anagrafica.account_number,
+                anagrafica,
+                dataVolume: generateMobileDataVolume(range, imsiSeed),
+                voiceTraffic: generateMobileVoiceTraffic(range, imsiSeed),
+                voicePerformance: generateMobileVoicePerformance(range, imsiSeed, isProblematic),
+            };
+        });
+        
+        return {
+            info: {
+                name: 'Mario Rossi',
+                accountId,
+                status: HealthStatusEnum.Healthy,
+                activationDate: '',
+                userSegment: 'Residential',
+                comune: 'Roma'
+            },
+            imsis,
+            tickets,
+        };
+    }
+    
+    // ✅ Usa i dati reali
+    const imsis: ImsiData[] = anagraficaList.map((anagrafica, i) => {
+        const imsiSeed = seed + i;
+        const isProblematic = accountId === '12345' && i === 1;
+        
+        return {
+            imsi: anagrafica.anagrafica.imsi,
+            msisdn: anagrafica.anagrafica.account_number,
+            anagrafica,
+            dataVolume: generateMobileDataVolume(range, imsiSeed),
+            voiceTraffic: generateMobileVoiceTraffic(range, imsiSeed),
+            voicePerformance: generateMobileVoicePerformance(range, imsiSeed, isProblematic),
+        };
+    });
+    
+    return {
+        info: {
+            name: 'Mario Rossi',
+            accountId,
+            status: HealthStatusEnum.Healthy,
+            activationDate: anagraficaList[0]?.anagrafica.data_attivazione || '',
+            userSegment: anagraficaList[0]?.anagrafica.status || 'Residential',
+            comune: anagraficaList[0]?.areaGeografica.comune || 'Roma'
+        },
+        imsis,
+        tickets,
+    };
+};
