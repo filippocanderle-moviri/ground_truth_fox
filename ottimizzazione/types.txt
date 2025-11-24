@@ -1,0 +1,318 @@
+
+import type { ReactNode } from 'react';
+
+export enum HealthStatus {
+  Healthy = 'Healthy',
+  Warning = 'Warning',
+  Critical = 'Critical',
+}
+
+export interface TimeRange {
+  start: Date;
+  end: Date;
+  label: string;
+  preset?: '7d' | '30d';
+}
+
+export interface Kpi {
+  id: string;
+  name: string;
+  value: string | number;
+  unit?: string;
+  status: HealthStatus;
+  change?: string;
+  description: string;
+  icon: string;
+}
+
+export interface TimeseriesData {
+  time: string;
+  tooltipTime?: string;
+  [key: string]: number | string;
+}
+
+export interface DataKey {
+  key: string;
+  color: string;
+  name?: string;
+  unit?: string;
+}
+
+export interface ChartData {
+  id:string;
+  name: string;
+  description: string;
+  data: TimeseriesData[];
+  dataKeys: DataKey[];
+  chartType?: 'line' | 'area' | 'bar' | 'doughnut';
+  requiredTechnology?: ('ADSL' | 'GPON')[];
+}
+
+export interface TableRow {
+  [key: string]: string | number | ReactNode;
+}
+
+export interface TableData {
+  id: string;
+  name: string;
+  description: string;
+  headers: string[];
+  rows: TableRow[];
+}
+
+export enum DiagnosticCode {
+  WIFI_OK = 'WIFI OK',
+  DE_FAR = 'DE-FAR',
+  DE_OBS = 'DE-OBS',
+  DE_RH = 'DE-RH',
+  DE_HU = 'DE-HU',
+}
+
+export interface TimelinePoint {
+  time: string;
+  status: HealthStatus;
+  diagnosticCode?: DiagnosticCode;
+  value?: number;
+}
+
+export interface TimelineData {
+  id: string;
+  name: string;
+  description: string;
+  data: TimelinePoint[];
+  xAxisLabels?: { index: number; label: string }[];
+}
+
+export interface LinkSaturationPoint {
+  time: number; // timestamp in ms
+  status: HealthStatus;
+}
+
+export interface LinkSaturationTrack {
+  name: string;
+  data: LinkSaturationPoint[];
+}
+
+export interface LinkSaturationChartData {
+  id: string;
+  name: string;
+  description: string;
+  tracks: LinkSaturationTrack[];
+  startTime: number;
+  endTime: number;
+  xAxisLabels?: { value: number; label: string }[];
+}
+
+export interface StatusTimelineTrack {
+  name: string;
+  statusText: string;
+  status: HealthStatus;
+  startTime: number;
+  endTime: number;
+}
+
+export interface StatusTimelineData {
+  id: string;
+  name: string;
+  description: string;
+  tracks: StatusTimelineTrack[];
+  startTime: number;
+  endTime: number;
+  requiredTechnology?: ('ADSL' | 'GPON')[];
+}
+
+export interface CustomerInfo {
+    name: string;
+    accountId: string;
+    status: HealthStatus;
+    activationDate: string;
+    userSegment: string;
+    comune: string;
+    man?: string;
+    pop?: string;
+}
+
+export interface OverviewData {
+    kpis: Kpi[];
+    charts: ChartData[];
+}
+
+export interface NetworkData {
+    hasLoaded?: boolean;
+    kpis: Kpi[];
+    tables: TableData[];
+    charts: ChartData[];
+}
+
+export interface LineQualityData {
+    hasLoaded?: boolean;
+    kpis?: Kpi[];
+    charts: ChartData[];
+    statusTimelines?: StatusTimelineData[];
+}
+
+export interface SaturationData {
+    hasLoaded?: boolean;
+    kpis: Kpi[];
+    timelines: TimelineData[];
+    saturationChainChart?: LinkSaturationChartData;
+}
+
+export interface DisserviziData {
+    hasLoaded?: boolean;
+    kpis: Kpi[];
+    timelines: TimelineData[];
+    tables?: TableData[];
+}
+
+export interface BandSpecificData {
+    frequency: '2.4GHz' | '5GHz';
+    bitrate: Kpi;
+    connectionTime: Kpi;
+    volume: ChartData;
+    signalStrength: ChartData;
+    wifiScore: TimelineData;
+    diagnostics: TimelineData;
+}
+
+export interface WifiDevice {
+    id: string;
+    name: string;
+    type: string;
+    macAddress: string;
+    status: 'Connected' | 'Disconnected';
+    bands: BandSpecificData[];
+    signalStrength: number;
+    currentBand: '2.4GHz' | '5GHz';
+}
+
+export interface WifiData {
+    hasLoaded?: boolean;
+    kpis: Kpi[];
+    charts: ChartData[];
+    devices: WifiDevice[];
+    bandDiagnostics?: TimelineData[];
+}
+
+
+export interface CpeInfoDetail {
+    property: string;
+    value: string;
+}
+
+export interface CpeHealthData {
+    hasLoaded?: boolean;
+    kpis: Kpi[];
+    cpeInfo: CpeInfoDetail[];
+    charts?: ChartData[];
+    tables?: TableData[];
+}
+
+export interface TrafficoData {
+    hasLoaded?: boolean;
+    charts: ChartData[];
+    streamingEvents?: TableData;
+}
+
+
+export interface TicketData {
+    kpis: Kpi[];
+    tables: TableData[];
+}
+
+export interface LineData {
+    lineId: string;
+    stato: string;
+    technology: string;
+    plan: string;
+    cpeModel: string;
+    cpeRelease: string;
+    profileDownstream: string;
+    profileUpstream: string;
+    classDownstream: string;
+    classUpstream: string;
+    overview: OverviewData;
+    network: NetworkData;
+    lineQuality: LineQualityData;
+    saturation: SaturationData;
+    disservizi: DisserviziData;
+    wifi: WifiData;
+    cpeHealth: CpeHealthData;
+    traffico: TrafficoData;
+}
+
+export interface CustomerData {
+  info: CustomerInfo;
+  lines: LineData[];
+  tickets: TicketData;
+}
+
+
+// --- Mobile Dashboard Types ---
+
+export type Tab = 'Riepilogo' | 'Performance' | 'Qualità linea' | 'Saturazione' | 'Disservizi' | 'Wi-Fi' | 'CPE' | 'Traffico' | 'Ticket';
+export type MobileTab = 'Riepilogo' | 'Traffico Dati' | 'Traffico Voce' | 'Qualità' | 'Ticket';
+export type AllTabs = Tab | MobileTab;
+
+export interface CriticalIssue {
+  name: string;
+  tab: AllTabs;
+  lineId?: string; // for fixed line
+  imsi?: string;   // for mobile line
+  lineIndex: number; // index of the line/imsi in the array
+}
+
+
+export interface MobileAnagraficaData {
+    anagrafica: { [key: string]: string | null };
+    device: { [key: string]: string | null };
+    areaGeografica: { [key: string]: string | null };
+}
+
+export interface ValueKpi {
+    id: string;
+    name: string;
+    value: string | number;
+    unit?: string;
+}
+
+export interface GaugeKpi {
+    id: string;
+    name: string;
+    value: number; // percentage
+    description: string;
+}
+
+export interface DataVolumeData {
+    totalVolume: ValueKpi;
+    volumeByTech: ChartData; // doughnut
+    dailyTrend: ChartData; // stacked bar
+}
+
+export interface VoiceTrafficData {
+    callKpis: ValueKpi[];
+    volteShare: GaugeKpi;
+    callTrend: ChartData; // stacked bar
+}
+
+export interface VoicePerformanceData {
+    performanceKpis: ValueKpi[];
+    ner: GaugeKpi;
+    dropTrend: ChartData;
+    repeatTrend: ChartData;
+}
+
+export interface ImsiData {
+    imsi: string;
+    msisdn: string;
+    anagrafica: MobileAnagraficaData;
+    dataVolume: DataVolumeData;
+    voiceTraffic: VoiceTrafficData;
+    voicePerformance: VoicePerformanceData;
+}
+
+export interface MobileCustomerData {
+    info: CustomerInfo;
+    imsis: ImsiData[];
+    tickets: TicketData;
+}

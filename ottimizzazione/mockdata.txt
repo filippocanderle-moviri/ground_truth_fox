@@ -1,0 +1,1163 @@
+import React from 'react';
+import type { 
+    CustomerData, 
+    HealthStatus, 
+    TimelinePoint, 
+    TimeseriesData, 
+    TimeRange, 
+    LineData, 
+    LinkSaturationChartData, 
+    LinkSaturationTrack, 
+    TableData, 
+    ChartData, 
+    Kpi, 
+    StatusTimelineData, 
+    WifiDevice, 
+    MobileCustomerData, 
+    NetworkData,
+    WifiData,
+    SaturationData,
+    TrafficoData,
+    LineQualityData,
+    DisserviziData,
+    CpeHealthData,
+    TicketData,
+    ImsiData,
+    TimelineData
+} from '../types';
+import { HealthStatus as HealthStatusEnum } from '../types';
+
+// --- Constants ---
+
+const API_BASE_URL = 'http://127.0.0.1:8000/api';
+const FETCH_TIMEOUT_MS = 30000000;
+
+interface TimelineDataItem {
+    id: string;
+    name: string;
+    description: string;
+    data: TimelinePoint[];
+}
+
+// --- Helper Functions ---
+
+const fetchWithTimeout = async (url: string): Promise<Response> => {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+        const response = await fetch(url, { signal: controller.signal });
+        clearTimeout(id);
+        if (!response.ok) {
+            throw new Error(`API call failed: ${response.status} ${response.statusText}`);
+        }
+        return response;
+    } catch (err) {
+        clearTimeout(id);
+        throw err;
+    }
+};
+
+const convertToTimeseries = (data: any[], valueKey: string, outputKey: string, range: TimeRange): TimeseriesData[] => {
+    if (!Array.isArray(data)) return [];
+    return data.map(point => {
+        const d = new Date(point.time);
+        return {
+            time: formatTimeLabel(d, range),
+            tooltipTime: d.toLocaleString('it-IT'),
+            [outputKey]: point[valueKey] !== null ? parseFloat(Number(point[valueKey]).toFixed(2)) : null
+        };
+    }).filter(p => p[outputKey] !== null);
+};
+
+const formatTimeLabel = (date: Date, range: TimeRange): string => {
+    const diffDays = (range.end.getTime() - range.start.getTime()) / (1000 * 60 * 60 * 24);
+    if (diffDays <= 2) {
+        return date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    }
+    return date.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+};
+
+const fetchAnagraficaData = async (accountId: string): Promise<{ [key: string]: string | null }> => {
+    try {
+        const response = await fetch(`http://127.0.0.1:8000/api/anagrafica/${accountId}`);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                throw new Error(`Customer with Account ID ${accountId} not found.`);
+            }
+            throw new Error(`Failed to fetch data. Status: ${response.status}`);
+        }
+        
+        const rawData = await response.json();
+        const formattedData: { [key: string]: string | null } = {};
+
+        if (rawData.schema && rawData.data && Array.isArray(rawData.data.values)) {
+            const fields = rawData.schema.fields.map((field: { name: string }) => field.name.toLowerCase());
+            const values = rawData.data.values;
+
+            fields.forEach((fieldName: string, index: number) => {
+                if (values[index] && values[index].length > 0) {
+                    formattedData[fieldName] = values[index][0];
+                } else {
+                    formattedData[fieldName] = null;
+                }
+            });
+            return formattedData;
+        }
+
+        Object.keys(rawData).forEach(key => {
+            formattedData[key.toLowerCase()] = rawData[key];
+        });
+        return formattedData;
+        
+    } catch (error) {
+        console.error("Error fetching anagrafica data:", error);
+        throw error;
+    }
+};
+
+
+
+const fetchDisservizi = async (accountId: string, lineId: string, range: TimeRange): Promise<number> => {
+    const response = await fetchWithTimeout(
+        `${API_BASE_URL}/disservizi/${accountId}?line_id=${lineId}&start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+    );
+    return (await response.json()).minuti_disservizio;
+};
+
+const fetchSaturazione = async (accountId: string, lineId: string, range: TimeRange): Promise<number> => {
+    const response = await fetchWithTimeout(
+        `${API_BASE_URL}/saturazione/${accountId}?line_id=${lineId}&start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+    );
+    return (await response.json()).minuti_saturazione;
+};
+
+const fetchWifiScore = async (accountId: string, lineId: string, range: TimeRange): Promise<number> => {
+    const response = await fetchWithTimeout(
+        `${API_BASE_URL}/wifi-score/${accountId}?line_id=${lineId}&start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+    );
+    const result = await response.json();
+    return result.wifi_score || 0;
+};
+
+const fetchCpeAvailability = async (accountId: string, lineId: string, range: TimeRange): Promise<number> => {
+    const response = await fetchWithTimeout(
+        `${API_BASE_URL}/cpe-availability/${accountId}?line_id=${lineId}&start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+    );
+    const result = await response.json();
+    return result.availability_perc || 100;
+};
+
+const fetchPacketLossOverview = async (accountId: string, lineId: string, range: TimeRange): Promise<number> => {
+    const response = await fetchWithTimeout(
+        `${API_BASE_URL}/packet-loss/${accountId}?line_id=${lineId}&start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+    );
+    const result = await response.json();
+    return result.avg_packet_loss || 0;
+};
+
+const fetchTickets = async (accountId: string, range: TimeRange): Promise<TableData> => {
+    const response = await fetchWithTimeout(
+        `${API_BASE_URL}/tickets/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+    );
+    const data = await response.json();
+    
+    // Transform columnar format (schema/data.values) to row format
+    if (!data.schema || !data.data || !data.data.values || data.data.values.length === 0) {
+        return {
+            id: 'ticket_history',
+            name: 'Storico Ticket',
+            description: 'Elenco dei ticket di supporto.',
+            headers: ['Ticket ID', 'Data Apertura', 'Data Chiusura', 'Stato', 'Sottocategoria'],
+            rows: []
+        };
+    }
+    
+    // Convert columnar data to rows
+    const numRows = data.data.values[0].length;
+    const rows = [];
+    
+    for (let i = 0; i < numRows; i++) {
+        const row: any = {};
+        data.schema.fields.forEach((field: any, fieldIndex: number) => {
+            const value = data.data.values[fieldIndex][i];
+            
+            // Convert timestamps to readable dates
+            if (field.name.includes('data_') && value) {
+                row[field.name] = new Date(value).toLocaleDateString('it-IT');
+            } else {
+                row[field.name] = value || 'N/D';
+            }
+        });
+        rows.push(row);
+    }
+    
+    return {
+        id: 'ticket_history',
+        name: 'Storico Ticket',
+        description: 'Elenco dei ticket di supporto.',
+        headers: ['Ticket ID', 'Data Apertura', 'Data Chiusura', 'Stato', 'Sottocategoria'],
+        rows: rows
+    };
+};
+
+// --- Detail Data Fetchers ---
+
+export const fetchLineNetworkData = async (accountId: string, lineId: string, range: TimeRange): Promise<NetworkData> => {
+    const [rttRes, plRes] = await Promise.all([
+        fetchWithTimeout(`${API_BASE_URL}/rtt/${accountId}?line_id=${lineId}&start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`),
+        fetchWithTimeout(`${API_BASE_URL}/packet-loss/${accountId}?line_id=${lineId}&start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`)
+    ]);
+
+    const rttJson = await rttRes.json();
+    const plJson = await plRes.json();
+
+    const rttData = { 
+        avgRtt: rttJson.avg_rtt || 0, 
+        timeseries: convertToTimeseries(rttJson.timeseries || [], 'avg_rtt', 'rtt', range) 
+    };
+    
+    const packetLossData = { 
+        avgPacketLoss: plJson.avg_packet_loss || 0, 
+        timeseries: convertToTimeseries(plJson.timeseries || [], 'packet_loss', 'loss', range) 
+    };
+
+    const rttStatus = rttData.avgRtt > 100 ? HealthStatusEnum.Critical : rttData.avgRtt > 50 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy;
+    const plStatus = packetLossData.avgPacketLoss > 1 ? HealthStatusEnum.Critical : packetLossData.avgPacketLoss > 0.1 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy;
+
+    const kpis: Kpi[] = [
+        { id: 'rtt', name: 'Latenza (RTT)', value: Math.round(rttData.avgRtt), unit: 'ms', status: rttStatus, description: 'Tempo di latenza medio verso Google DNS.', icon: 'activity' },
+        { id: 'packetLoss', name: 'Perdita Pacchetti', value: packetLossData.avgPacketLoss.toFixed(2), unit: '%', status: plStatus, description: 'Percentuale di pacchetti persi verso Google DNS.', icon: 'route-off' },
+    ];
+
+    const charts: ChartData[] = [
+        { id: 'rtt_chart', name: 'Latenza (RTT)', description: 'Andamento della latenza nel tempo.', data: rttData.timeseries, dataKeys: [{ key: 'rtt', name: 'RTT', color: '#3b82f6', unit: 'ms' }], chartType: 'area' },
+        { id: 'pl_chart', name: 'Perdita Pacchetti', description: 'Andamento della perdita di pacchetti.', data: packetLossData.timeseries, dataKeys: [{ key: 'loss', name: 'Loss', color: '#ef4444', unit: '%' }], chartType: 'bar' }
+    ];
+
+    return { hasLoaded: true, kpis, charts, tables: [] };
+};
+
+// Add these helper functions at the top after imports
+
+const safeFetch = async <T>(
+    fetchFn: () => Promise<T>,
+    fallbackValue: T,
+    label: string
+): Promise<T> => {
+    try {
+        return await fetchFn();
+    } catch (error) {
+        console.warn(`Failed to fetch ${label}:`, error);
+        return fallbackValue;
+    }
+};
+
+export const fetchLineWifiData = async (accountId: string, lineId: string, range: TimeRange, wifiScore: number): Promise<WifiData> => {
+    try {
+        const [scoreTrendRes, diagnosticsRes, devicesRes, boosterRes, interferingRes] = await Promise.all([
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/wifi-score-trend/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'WiFi Score Trend'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/wifi-diagnostics/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'WiFi Diagnostics'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/wifi-problematic-devices/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'WiFi Devices'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/wifi-booster-presence/${accountId}`
+            ), null, 'WiFi Booster'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/wifi-interfering-aps/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'WiFi Interfering APs')
+        ]);
+
+        const scoreTrend = scoreTrendRes ? await scoreTrendRes.json() : null;
+        const diagnostics = diagnosticsRes ? await diagnosticsRes.json() : null;
+        const devices = devicesRes ? await devicesRes.json() : null;
+        const booster = boosterRes ? await boosterRes.json() : null;
+        const interfering = interferingRes ? await interferingRes.json() : null;
+
+        // Build KPIs
+        const kpis: Kpi[] = [
+            { 
+                id: 'wifi_score', 
+                name: 'WiFi Score', 
+                value: wifiScore, 
+                unit: '/100', 
+                status: wifiScore < 75 ? HealthStatusEnum.Critical : HealthStatusEnum.Healthy, 
+                description: 'Punteggio qualità WiFi.', 
+                icon: 'wifi' 
+            }
+        ];
+
+        if (devices && devices.problematic_devices_count !== undefined) {
+            kpis.push({
+                id: 'problematic_devices',
+                name: 'Dispositivi Problematici',
+                value: devices.problematic_devices_count,
+                unit: '',
+                status: devices.problematic_devices_count > 2 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                description: 'Dispositivi WiFi con problemi.',
+                icon: 'alert-circle'
+            });
+        }
+
+        if (interfering && interfering.interfering_aps !== undefined) {
+            kpis.push({
+                id: 'interfering_aps',
+                name: 'Reti Interferenti',
+                value: interfering.interfering_aps,
+                unit: '',
+                status: interfering.interfering_aps > 10 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                description: 'Numero di reti WiFi interferenti.',
+                icon: 'wifi-off'
+            });
+        }
+
+        // Build charts
+        const charts: ChartData[] = [];
+        
+        if (scoreTrend && scoreTrend.timeseries && scoreTrend.timeseries.length > 0) {
+            const timeseriesData: TimeseriesData[] = scoreTrend.timeseries.map((point: any) => ({
+                time: new Date(point.time).toLocaleString('it-IT', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                tooltipTime: new Date(point.time).toLocaleString('it-IT'),
+                score: point.wifi_index
+            }));
+
+            charts.push({
+                id: 'wifi_score_trend',
+                name: 'Andamento WiFi Score',
+                description: 'Evoluzione del punteggio WiFi nel tempo.',
+                data: timeseriesData,
+                dataKeys: [{ key: 'score', name: 'WiFi Score', color: '#3b82f6', unit: '/100' }],
+                chartType: 'area'
+            });
+        }
+
+        // Build band diagnostics - using any for now as the exact type structure is unclear
+        const bandDiagnostics: any = {};
+        
+        if (diagnostics) {
+            if (diagnostics.band_2_4_ghz && diagnostics.band_2_4_ghz.timeseries) {
+                const points: TimelinePoint[] = diagnostics.band_2_4_ghz.timeseries.map((point: any) => ({
+                    time: new Date(point.time).toISOString(),
+                    status: point.status || 'NOINFO'
+                }));
+
+                bandDiagnostics['2.4GHz'] = points;
+            }
+
+            if (diagnostics.band_5_ghz && diagnostics.band_5_ghz.timeseries) {
+                const points: TimelinePoint[] = diagnostics.band_5_ghz.timeseries.map((point: any) => ({
+                    time: new Date(point.time).toISOString(),
+                    status: point.status || 'NOINFO'
+                }));
+
+                bandDiagnostics['5GHz'] = points;
+            }
+        }
+
+        return {
+            hasLoaded: true,
+            kpis,
+            charts,
+            devices: [],
+            bandDiagnostics
+        };
+    } catch (error) {
+        console.error('Error fetching WiFi data:', error);
+        return {
+            hasLoaded: true,
+            kpis: [
+                { 
+                    id: 'wifi_score', 
+                    name: 'WiFi Score', 
+                    value: wifiScore, 
+                    unit: '/100', 
+                    status: wifiScore < 75 ? HealthStatusEnum.Critical : HealthStatusEnum.Healthy, 
+                    description: 'Punteggio qualità WiFi.', 
+                    icon: 'wifi' 
+                }
+            ],
+            charts: [],
+            devices: [],
+            bandDiagnostics: []
+        };
+    }
+};
+
+export const fetchLineSaturationData = async (accountId: string, lineId: string, range: TimeRange): Promise<SaturationData> => {
+    try {
+        const [timelineRes, chainRes, streamingRes, streamingTimelineRes] = await Promise.all([
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/saturazione-timeline/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Saturation Timeline'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/saturation-chain/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Saturation Chain'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/saturazione-streaming/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Saturation Streaming'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/saturazione-streaming-timeline/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Saturation Streaming Timeline')
+        ]);
+
+        const timeline = timelineRes ? await timelineRes.json() : null;
+        const chain = chainRes ? await chainRes.json() : null;
+        const streaming = streamingRes ? await streamingRes.json() : null;
+        const streamingTimeline = streamingTimelineRes ? await streamingTimelineRes.json() : null;
+
+        const kpis: Kpi[] = [];
+        
+        if (streaming) {
+            kpis.push({
+                id: 'streaming_saturation',
+                name: 'Saturazione da Streaming',
+                value: Math.round(streaming.minuti_saturazione_streaming),
+                unit: 'min',
+                status: streaming.minuti_saturazione_streaming > 30 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                description: 'Minuti di saturazione causati da streaming.',
+                icon: 'tv'
+            });
+        }
+
+        const timelines: TimelineDataItem[] = [];
+        
+        if (timeline && timeline.timeline) {
+            const points: TimelinePoint[] = timeline.timeline.map((point: any) => ({
+                time: point.time,
+                status: point.status === 1 ? 'saturated' : 'ok'
+            }));
+
+            timelines.push({
+                id: 'saturation_timeline',
+                name: 'Timeline Saturazione',
+                description: 'Eventi di saturazione nel tempo',
+                data: points
+            });
+        }
+
+        if (streamingTimeline && streamingTimeline.timeline) {
+            const points: TimelinePoint[] = streamingTimeline.timeline.map((point: any) => ({
+                time: point.time,
+                status: point.status === 1 ? 'saturated' : 'ok'
+            }));
+
+            timelines.push({
+                id: 'streaming_saturation_timeline',
+                name: 'Timeline Saturazione Streaming',
+                description: 'Eventi di saturazione da streaming',
+                data: points
+            });
+        }
+
+        return {
+            hasLoaded: true,
+            kpis,
+            timelines: timelines as any, // Cast to match expected type
+            saturationChainChart: chain || undefined
+        };
+    } catch (error) {
+        console.error('Error fetching saturation data:', error);
+        return {
+            hasLoaded: true,
+            kpis: [],
+            timelines: [] as any,
+            saturationChainChart: undefined
+        };
+    }
+};
+
+
+// Update fetchLineTrafficoData - streamingEvents should be TableData, not an array
+export const fetchLineTrafficoData = async (accountId: string, lineId: string, range: TimeRange): Promise<TrafficoData> => {
+    try {
+        const [trafficRes, volumeRes, eventsRes] = await Promise.all([
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/traffic/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Traffic'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/volume/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Volume'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/streaming-events/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Streaming Events')
+        ]);
+
+        const traffic = trafficRes ? await trafficRes.json() : null;
+        const volume = volumeRes ? await volumeRes.json() : null;
+        const events = eventsRes ? await eventsRes.json() : null;
+
+        const charts: ChartData[] = [];
+
+        if (traffic && traffic.timeseries && traffic.timeseries.length > 0) {
+            const timeseriesData: TimeseriesData[] = traffic.timeseries.map((point: any) => ({
+                time: new Date(point.time).toLocaleString('it-IT', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                tooltipTime: new Date(point.time).toLocaleString('it-IT'),
+                bitrate: point.downstream_bitrate
+            }));
+
+            charts.push({
+                id: 'bitrate_chart',
+                name: 'Bitrate Downstream',
+                description: 'Velocità di download nel tempo.',
+                data: timeseriesData,
+                dataKeys: [{ key: 'bitrate', name: 'Bitrate', color: '#3b82f6', unit: 'Mbps' }],
+                chartType: 'area'
+            });
+        }
+
+        if (volume && volume.timeseries && volume.timeseries.length > 0) {
+            const timeseriesData: TimeseriesData[] = volume.timeseries.map((point: any) => ({
+                time: point.time,
+                tooltipTime: point.time,
+                volume: point.volume_gb
+            }));
+
+            charts.push({
+                id: 'volume_chart',
+                name: 'Volume Dati Giornaliero',
+                description: 'Volume dati scaricato per giorno.',
+                data: timeseriesData,
+                dataKeys: [{ key: 'volume', name: 'Volume', color: '#10b981', unit: 'GB' }],
+                chartType: 'bar'
+            });
+        }
+
+        // ✅ Convert streaming events to TableData format
+        let streamingEventsTable: TableData = {
+            id: 'streaming_events',
+            name: 'Eventi Streaming',
+            description: 'Eventi di streaming rilevati',
+            headers: ['Evento', 'Partita', 'Inizio', 'Bitrate', 'Qualità'],
+            rows: []
+        };
+
+        if (events && events.events && events.events.length > 0) {
+            streamingEventsTable.rows = events.events.map((evt: any) => {
+                // Extract values from schema/data format
+                const evento = evt.data.values[0][0];
+                const partita = evt.data.values[1][0];
+                const timestamp = evt.data.values[2][0];
+                const bitrate = evt.data.values[3][0];
+                const quality = evt.data.values[4][0];
+
+                return {
+                    'Evento': evento || 'N/D',
+                    'Partita': partita || 'N/D',
+                    'Inizio': new Date(timestamp).toLocaleString('it-IT'),
+                    'Bitrate': bitrate ? `${bitrate} Mbps` : 'N/D',
+                    'Qualità': quality || 'N/D'
+                };
+            });
+        }
+
+        return {
+            hasLoaded: true,
+            charts,
+            streamingEvents: streamingEventsTable  // ✅ Now TableData instead of array
+        };
+    } catch (error) {
+        console.error('Error fetching traffic data:', error);
+        return {
+            hasLoaded: true,
+            charts: [],
+            streamingEvents: {  // ✅ Return empty TableData
+                id: 'streaming_events',
+                name: 'Eventi Streaming',
+                description: 'Eventi di streaming rilevati',
+                headers: ['Evento', 'Partita', 'Inizio', 'Bitrate', 'Qualità'],
+                rows: []
+            }
+        };
+    }
+};
+
+export const fetchLineQualityData = async (accountId: string, lineId: string, range: TimeRange, technology: string): Promise<LineQualityData> => {
+    try {
+        const kpis: Kpi[] = [];
+        const charts: ChartData[] = [];
+        const statusTimelines: StatusTimelineData[] = [];  // Leave empty for now
+
+        if (technology === 'GPON') {
+            const [ontRes, oltRes, attenRes] = await Promise.all([
+                safeFetch(() => fetchWithTimeout(
+                    `${API_BASE_URL}/ont-power/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+                ), null, 'ONT Power'),
+                safeFetch(() => fetchWithTimeout(
+                    `${API_BASE_URL}/olt-power/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+                ), null, 'OLT Power'),
+                safeFetch(() => fetchWithTimeout(
+                    `${API_BASE_URL}/gpon-attenuation/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+                ), null, 'GPON Attenuation')
+            ]);
+
+            const ont = ontRes ? await ontRes.json() : null;
+            const olt = oltRes ? await oltRes.json() : null;
+            const atten = attenRes ? await attenRes.json() : null;
+
+            if (ont && ont.avg_rx_power !== null) {
+                kpis.push({
+                    id: 'ont_rx_power',
+                    name: 'Potenza RX ONT',
+                    value: ont.avg_rx_power.toFixed(2),
+                    unit: 'dBm',
+                    status: ont.avg_rx_power < -28 ? HealthStatusEnum.Critical : ont.avg_rx_power < -25 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                    description: 'Potenza ottica ricevuta dal modem.',
+                    icon: 'activity'
+                });
+            }
+
+            if (olt && olt.avg_rx_power !== null) {
+                kpis.push({
+                    id: 'olt_rx_power',
+                    name: 'Potenza RX OLT',
+                    value: olt.avg_rx_power.toFixed(2),
+                    unit: 'dBm',
+                    status: HealthStatusEnum.Healthy,
+                    description: 'Potenza ottica ricevuta dall\'OLT.',
+                    icon: 'activity'
+                });
+            }
+
+            if (atten && atten.avg_attenuation_down !== null) {
+                kpis.push({
+                    id: 'attenuation_down',
+                    name: 'Attenuazione Downstream',
+                    value: atten.avg_attenuation_down.toFixed(2),
+                    unit: 'dB',
+                    status: atten.avg_attenuation_down > 30 ? HealthStatusEnum.Critical : atten.avg_attenuation_down > 25 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                    description: 'Attenuazione segnale in downstream.',
+                    icon: 'trending-down'
+                });
+            }
+
+            if (ont && ont.timeseries && ont.timeseries.length > 0) {
+                const timeseriesData: TimeseriesData[] = ont.timeseries.map((point: any) => ({
+                    time: new Date(point.time).toLocaleString('it-IT', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                    tooltipTime: new Date(point.time).toLocaleString('it-IT'),
+                    rx: point.ont_rx_power,
+                    tx: point.ont_tx_power
+                }));
+
+                charts.push({
+                    id: 'ont_power_chart',
+                    name: 'Potenze Ottiche ONT',
+                    description: 'Andamento potenze RX/TX del modem.',
+                    data: timeseriesData,
+                    dataKeys: [
+                        { key: 'rx', name: 'RX Power', color: '#3b82f6', unit: 'dBm' },
+                        { key: 'tx', name: 'TX Power', color: '#10b981', unit: 'dBm' }
+                    ],
+                    chartType: 'line'
+                });
+            }
+
+            if (atten && atten.timeseries && atten.timeseries.length > 0) {
+                const timeseriesData: TimeseriesData[] = atten.timeseries.map((point: any) => ({
+                    time: new Date(point.time).toLocaleString('it-IT', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                    tooltipTime: new Date(point.time).toLocaleString('it-IT'),
+                    down: point.attenuazione_down,
+                    up: point.attenuazione_up
+                }));
+
+                charts.push({
+                    id: 'attenuation_chart',
+                    name: 'Attenuazione GPON',
+                    description: 'Andamento attenuazione downstream/upstream.',
+                    data: timeseriesData,
+                    dataKeys: [
+                        { key: 'down', name: 'Downstream', color: '#ef4444', unit: 'dB' },
+                        { key: 'up', name: 'Upstream', color: '#f59e0b', unit: 'dB' }
+                    ],
+                    chartType: 'line'
+                });
+            }
+        } else {
+            // ADSL/VDSL
+            const [syncRes, attenRes, snrRes] = await Promise.all([
+                safeFetch(() => fetchWithTimeout(
+                    `${API_BASE_URL}/adsl-sync-speed/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+                ), null, 'ADSL Sync Speed'),
+                safeFetch(() => fetchWithTimeout(
+                    `${API_BASE_URL}/adsl-attenuation/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+                ), null, 'ADSL Attenuation'),
+                safeFetch(() => fetchWithTimeout(
+                    `${API_BASE_URL}/adsl-snr-margin/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+                ), null, 'ADSL SNR')
+            ]);
+
+            const sync = syncRes ? await syncRes.json() : null;
+            const atten = attenRes ? await attenRes.json() : null;
+            const snr = snrRes ? await snrRes.json() : null;
+
+            if (sync && sync.avg_downstream !== null) {
+                kpis.push({
+                    id: 'sync_speed',
+                    name: 'Velocità Allineamento',
+                    value: (sync.avg_downstream / 1000).toFixed(2),
+                    unit: 'Mbps',
+                    status: HealthStatusEnum.Healthy,
+                    description: 'Velocità di sincronizzazione media.',
+                    icon: 'zap'
+                });
+            }
+
+            if (snr && snr.avg_snr_dn !== null) {
+                kpis.push({
+                    id: 'snr_margin',
+                    name: 'SNR Margin',
+                    value: snr.avg_snr_dn.toFixed(2),
+                    unit: 'dB',
+                    status: snr.avg_snr_dn < 6 ? HealthStatusEnum.Critical : snr.avg_snr_dn < 10 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                    description: 'Margine di rumore sulla linea.',
+                    icon: 'radio'
+                });
+            }
+
+            if (atten && atten.avg_attenuation_dn !== null) {
+                kpis.push({
+                    id: 'attenuation',
+                    name: 'Attenuazione',
+                    value: atten.avg_attenuation_dn.toFixed(2),
+                    unit: 'dB',
+                    status: atten.avg_attenuation_dn > 60 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                    description: 'Attenuazione della linea.',
+                    icon: 'trending-down'
+                });
+            }
+
+            // Add charts for ADSL/VDSL
+            if (sync && sync.timeseries && sync.timeseries.length > 0) {
+                const timeseriesData: TimeseriesData[] = sync.timeseries.map((point: any) => ({
+                    time: new Date(point.time).toLocaleString('it-IT', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                    tooltipTime: new Date(point.time).toLocaleString('it-IT'),
+                    down: point.downstream / 1000,  // Convert to Mbps
+                    up: point.upstream / 1000
+                }));
+
+                charts.push({
+                    id: 'sync_speed_chart',
+                    name: 'Velocità Allineamento',
+                    description: 'Andamento velocità di sincronizzazione.',
+                    data: timeseriesData,
+                    dataKeys: [
+                        { key: 'down', name: 'Downstream', color: '#3b82f6', unit: 'Mbps' },
+                        { key: 'up', name: 'Upstream', color: '#10b981', unit: 'Mbps' }
+                    ],
+                    chartType: 'line'
+                });
+            }
+
+            if (snr && snr.timeseries && snr.timeseries.length > 0) {
+                const timeseriesData: TimeseriesData[] = snr.timeseries.map((point: any) => ({
+                    time: new Date(point.time).toLocaleString('it-IT', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                    tooltipTime: new Date(point.time).toLocaleString('it-IT'),
+                    down: point.snr_dn,
+                    up: point.snr_up
+                }));
+
+                charts.push({
+                    id: 'snr_chart',
+                    name: 'SNR Margin',
+                    description: 'Andamento margine di rumore.',
+                    data: timeseriesData,
+                    dataKeys: [
+                        { key: 'down', name: 'Downstream', color: '#8b5cf6', unit: 'dB' },
+                        { key: 'up', name: 'Upstream', color: '#ec4899', unit: 'dB' }
+                    ],
+                    chartType: 'line'
+                });
+            }
+        }
+
+        return {
+            hasLoaded: true,
+            kpis,
+            charts,
+            statusTimelines  // Empty array - will be populated later once we know the structure
+        };
+    } catch (error) {
+        console.error('Error fetching line quality data:', error);
+        return {
+            hasLoaded: true,
+            kpis: [],
+            charts: [],
+            statusTimelines: []
+        };
+    }
+};
+
+export const fetchLineDisserviziData = async (accountId: string, lineId: string, range: TimeRange): Promise<DisserviziData> => {
+    try {
+        const [timelineRes, incidentsRes] = await Promise.all([
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/disservizi-timeline/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Disservizi Timeline'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/incidents/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'Incidents')
+        ]);
+
+        const timeline = timelineRes ? await timelineRes.json() : null;
+        const incidents = incidentsRes ? await incidentsRes.json() : null;
+
+        const kpis: Kpi[] = [];
+        const timelines: TimelineDataItem[] = [];
+        const tables: TableData[] = [];
+
+        if (timeline && timeline.timeline) {
+            const downtimeMinutes = timeline.timeline.filter((p: any) => p.status === 1).length * 5;
+            kpis.push({
+                id: 'total_downtime',
+                name: 'Disservizio Totale',
+                value: Math.round(downtimeMinutes),
+                unit: 'min',
+                status: downtimeMinutes > 15 ? HealthStatusEnum.Critical : downtimeMinutes > 5 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                description: 'Tempo totale di disservizio.',
+                icon: 'unplug'
+            });
+
+            const points: TimelinePoint[] = timeline.timeline.map((point: any) => ({
+                time: point.time,
+                status: point.status === 1 ? 'down' : 'up'
+            }));
+
+            timelines.push({
+                id: 'downtime_timeline',
+                name: 'Timeline Disservizi',
+                description: 'Eventi di disservizio nel tempo',
+                data: points
+            });
+        }
+
+        if (incidents && incidents.data && incidents.data.values && incidents.data.values[0].length > 0) {
+            const rows = [];
+            const numRows = incidents.data.values[0].length;
+            
+            for (let i = 0; i < numRows; i++) {
+                const row: any = {};
+                incidents.schema.fields.forEach((field: any, fieldIndex: number) => {
+                    const value = incidents.data.values[fieldIndex][i];
+                    if (field.name.includes('data_') && value) {
+                        row[field.name] = new Date(value).toLocaleString('it-IT');
+                    } else {
+                        row[field.name] = value || 'N/D';
+                    }
+                });
+                rows.push(row);
+            }
+
+            tables.push({
+                id: 'incidents_table',
+                name: 'Storico Incidenti',
+                description: 'Elenco degli incidenti di rete',
+                headers: ['ID', 'Apparati', 'Tech', 'Area', 'Inizio', 'Fine', 'Durata'],
+                rows
+            });
+        }
+
+        return {
+            hasLoaded: true,
+            kpis,
+            timelines: timelines as any,
+            tables
+        };
+    } catch (error) {
+        console.error('Error fetching disservizi data:', error);
+        return {
+            hasLoaded: true,
+            kpis: [],
+            timelines: [] as any,
+            tables: []
+        };
+    }
+};
+// Update fetchLineCpeData
+export const fetchLineCpeData = async (accountId: string, lineId: string, range: TimeRange, availability: number, anagraficaLite: any): Promise<CpeHealthData> => {
+    try {
+        const [eventsRes, availChartRes, unavailEventsRes] = await Promise.all([
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/cpe-events/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'CPE Events'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/cpe-availability-chart/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'CPE Availability Chart'),
+            safeFetch(() => fetchWithTimeout(
+                `${API_BASE_URL}/cpe-unavailability-events/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+            ), null, 'CPE Unavailability Events')
+        ]);
+
+        const events = eventsRes ? await eventsRes.json() : null;
+        const availChart = availChartRes ? await availChartRes.json() : null;
+        const unavailEvents = unavailEventsRes ? await unavailEventsRes.json() : null;
+
+        const kpis: Kpi[] = [
+            { 
+                id: 'cpe_availability', 
+                name: 'Disponibilità', 
+                value: availability.toFixed(2), 
+                unit: '%', 
+                status: availability < 99 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, 
+                description: 'Uptime del router.', 
+                icon: 'router' 
+            }
+        ];
+
+        if (events) {
+            if (events.hardware_reboot > 0) {
+                kpis.push({
+                    id: 'hw_reboots',
+                    name: 'Riavvii Hardware',
+                    value: events.hardware_reboot,
+                    unit: '',
+                    status: events.hardware_reboot > 3 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                    description: 'Numero di riavvii hardware.',
+                    icon: 'power'
+                });
+            }
+
+            if (events.software_reboot > 0) {
+                kpis.push({
+                    id: 'sw_reboots',
+                    name: 'Riavvii Software',
+                    value: events.software_reboot,
+                    unit: '',
+                    status: events.software_reboot > 5 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy,
+                    description: 'Numero di riavvii software.',
+                    icon: 'refresh-cw'
+                });
+            }
+        }
+
+        const cpeInfo = [
+            { property: 'Modello', value: anagraficaLite['Cpe Type'] || 'N/D' },
+            { property: 'Firmware', value: anagraficaLite['Cpe Release'] || 'N/D' }
+        ];
+
+        const charts: ChartData[] = [];
+        
+        if (availChart && availChart.timeseries && availChart.timeseries.length > 0) {
+            const timeseriesData: TimeseriesData[] = availChart.timeseries.map((point: any) => ({
+                time: new Date(point.time).toLocaleString('it-IT', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                tooltipTime: new Date(point.time).toLocaleString('it-IT'),
+                disponibilita: point.disponibilita
+            }));
+
+            charts.push({
+                id: 'availability_chart',
+                name: 'Disponibilità nel Tempo',
+                description: 'Andamento della disponibilità CPE.',
+                data: timeseriesData,
+                dataKeys: [{ key: 'disponibilita', name: 'Disponibilità', color: '#10b981', unit: '%' }],
+                chartType: 'area'
+            });
+        }
+
+        const tables: TableData[] = [];
+        
+        if (unavailEvents && unavailEvents.events && unavailEvents.events.length > 0) {
+            tables.push({
+                id: 'unavail_events',
+                name: 'Eventi di Indisponibilità',
+                description: 'Dettaglio eventi di downtime del CPE',
+                headers: ['Timestamp', 'Disponibilità', 'Tipo Evento', 'HW Reboot', 'SW Reboot'],
+                rows: unavailEvents.events.map((evt: any) => ({
+                    'Timestamp': evt.ts,
+                    'Disponibilità': `${evt.disponibilita}%`,
+                    'Tipo Evento': evt.evento,
+                    'HW Reboot': evt.n_hw,
+                    'SW Reboot': evt.n_sw
+                }))
+            });
+        }
+
+        return {
+            hasLoaded: true,
+            kpis,
+            cpeInfo,
+            charts,
+            tables
+        };
+    } catch (error) {
+        console.error('Error fetching CPE data:', error);
+        return {
+            hasLoaded: true,
+            kpis: [
+                { 
+                    id: 'cpe_availability', 
+                    name: 'Disponibilità', 
+                    value: availability.toFixed(2), 
+                    unit: '%', 
+                    status: availability < 99 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, 
+                    description: 'Uptime del router.', 
+                    icon: 'router' 
+                }
+            ],
+            cpeInfo: [
+                { property: 'Modello', value: anagraficaLite['Cpe Type'] || 'N/D' },
+                { property: 'Firmware', value: anagraficaLite['Cpe Release'] || 'N/D' }
+            ],
+            charts: [],
+            tables: []
+        };
+    }
+};
+
+export const fetchCustomerData = async (accountId: string, range: TimeRange): Promise<CustomerData> => {
+    console.log(`Fetching REAL data for ${accountId}...`);
+    
+    try {
+        // 1. Fetch Main Info
+        const mainInfoRaw = await fetchAnagraficaData(accountId);
+        const mainInfo = Object.entries(mainInfoRaw).reduce((acc, [key, value]) => {
+            acc[key] = value === null ? 'N/D' : String(value);
+            return acc;
+        }, {} as { [key: string]: string });
+        
+        console.log('Main info received:', mainInfo);
+        
+        // 2. Fetch Tickets (Account Level)
+        const ticketsResult = await fetchTickets(accountId, range);
+        const openTickets = ticketsResult.rows.filter(r => {
+            const stato = r['stato'];
+            return stato === 'Aperto' || (typeof stato === 'object' && stato?.props?.children === 'Aperto');
+        }).length;
+        
+        const tickets: TicketData = {
+            kpis: [
+                { id: 'tickets_open', name: 'Ticket Aperti', value: openTickets, status: openTickets > 1 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Ticket aperti.', icon: 'ticket' },
+                { id: 'tickets_total', name: 'Ticket Totali', value: ticketsResult.rows.length, status: HealthStatusEnum.Healthy, description: 'Totale ticket.', icon: 'ticket' }
+            ],
+            tables: [ticketsResult]
+        };
+
+        // 3. Construct Line from anagrafica data
+        const lineId = 'L1';
+        
+        // Parallel fetch for Line Overview KPIs
+        const [disservizi, saturazione, wifiScore, cpeAvailability, packetLoss] = await Promise.all([
+            safeFetch(() => fetchDisservizi(accountId, lineId, range), 0, 'Disservizi'),
+            safeFetch(() => fetchSaturazione(accountId, lineId, range), 0, 'Saturazione'),
+            safeFetch(() => fetchWifiScore(accountId, lineId, range), 0, 'WiFi Score'),
+            safeFetch(() => fetchCpeAvailability(accountId, lineId, range), 100, 'CPE Availability'),
+            safeFetch(() => fetchPacketLossOverview(accountId, lineId, range), 0, 'Packet Loss')
+        ]);
+
+        const overviewKpis: Kpi[] = [
+            { id: 'downtime', name: 'Disservizi', value: Math.round(disservizi), unit: 'min', status: disservizi > 15 ? HealthStatusEnum.Critical : disservizi > 5 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Tempo totale di disservizio.', icon: 'unplug' },
+            { id: 'saturationTime', name: 'Saturazione', value: Math.round(saturazione), unit: 'min', status: saturazione > 60 ? HealthStatusEnum.Critical : saturazione > 20 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Tempo totale di saturazione.', icon: 'square-stack' },
+            { id: 'packetLoss', name: 'Packet Drop', value: packetLoss.toFixed(2), unit: '%', status: packetLoss > 0.5 ? HealthStatusEnum.Critical : packetLoss > 0.1 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Pacchetti persi.', icon: 'route-off' },
+            { id: 'wifiScore', name: 'Wi-Fi Index', value: wifiScore, unit: '/100', status: wifiScore < 70 ? HealthStatusEnum.Critical : wifiScore < 85 ? HealthStatusEnum.Warning : HealthStatusEnum.Healthy, description: 'Qualità WiFi.', icon: 'wifi' },
+            { id: 'cpe_availability', name: 'Disponibilità CPE', value: cpeAvailability.toFixed(2), unit: '%', status: cpeAvailability < 98 ? HealthStatusEnum.Critical : HealthStatusEnum.Healthy, description: 'Uptime del modem.', icon: 'router' }
+        ];
+
+        const line: LineData = {
+            lineId: lineId,
+            stato: mainInfo['Stato'] || "N/D",
+            technology: mainInfo['Tecnologia'] || "N/D",
+            plan: 'Family Plan',
+            cpeModel: mainInfo['Cpe Type'] || "N/D",
+            cpeRelease: mainInfo['Cpe Release'] || "N/D",
+            profileDownstream: mainInfo['Profilo Downstream'] || "N/D",
+            profileUpstream: mainInfo['Profilo Upstream'] || "N/D",
+            classDownstream: mainInfo['Class Downstream'] || "N/D",
+            classUpstream: mainInfo['Class Upstream'] || "N/D",
+            overview: { kpis: overviewKpis, charts: [] },
+            network: { hasLoaded: false, kpis: [], tables: [], charts: [] },
+            lineQuality: { hasLoaded: false, kpis: [], charts: [], statusTimelines: [] },
+            saturation: { hasLoaded: false, kpis: [], timelines: [] },
+            disservizi: { hasLoaded: false, kpis: [], timelines: [], tables: [] },
+            wifi: { hasLoaded: false, kpis: [], charts: [], devices: [] },
+            cpeHealth: { hasLoaded: false, kpis: [], cpeInfo: [], charts: [], tables: [] },
+            traffico: { hasLoaded: false, charts: [], streamingEvents: { id: 'streaming_events', name: 'Eventi Streaming', description: '', headers: [], rows: [] } }
+        };
+
+        // Extract customer name from account number if available, otherwise use a generic name
+        const customerName = `Cliente ${mainInfo['Account Number'] || accountId}`;
+
+        const customerInfo = {
+            name: customerName,
+            accountId: accountId,
+            status: HealthStatusEnum.Healthy,
+            activationDate: mainInfo['Data Attivazione'] || "N/D",
+            userSegment: mainInfo['Segmento'] || "Residential",
+            comune: mainInfo['Comune'] || "N/D",
+            man: mainInfo['Man'] || "N/D",
+            pop: mainInfo['PoP'] || "N/D",
+        };
+
+        console.log('Customer info constructed:', customerInfo);
+
+        return {
+            info: customerInfo,
+            lines: [line],
+            tickets
+        };
+    } catch (error) {
+        console.error("Error fetching customer data:", error);
+        throw new Error(`Failed to fetch customer data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+};
+
+export const fetchMobileCustomerData = async (accountId: string, range: TimeRange): Promise<MobileCustomerData> => {
+     const response = await fetchWithTimeout(
+         `${API_BASE_URL}/mobile-anagrafica/${accountId}?start_time=${range.start.toISOString()}&end_time=${range.end.toISOString()}`
+     );
+     const data = await response.json();
+
+     if (!data.imsi_list || data.imsi_list.length === 0) {
+         throw new Error("No mobile lines found for this account.");
+     }
+
+     // Transform backend response to match frontend expectations
+     const imsisData: ImsiData[] = data.imsi_list.map((imsi: any) => ({
+         imsi: imsi.imsi,
+         msisdn: imsi.msisdn,
+         anagrafica: {
+             anagrafica: {
+                 status: imsi.anagrafica.status,
+                 data_attivazione: imsi.anagrafica.data_attivazione,
+                 segment: imsi.anagrafica.segment
+             },
+             device: {
+                 vendor: imsi.device.vendor,
+                 modello: imsi.device.modello,
+                 tecnologia: imsi.device.tecnologia,
+                 volte: imsi.device.volte
+             },
+             areaGeografica: {
+                 comune: imsi.area_geografica.comune,
+                 provincia: imsi.area_geografica.provincia,
+                 regione: imsi.area_geografica.regione
+             }
+         },
+         // Add placeholder data for other sections
+         dataVolume: {
+             totalVolume: { value: 0, unit: 'GB', status: HealthStatusEnum.Healthy }
+         },
+         voiceTraffic: {
+             volteShare: { value: 0, unit: '%', status: HealthStatusEnum.Healthy }
+         },
+         voicePerformance: {
+             performanceKpis: [],
+             ner: { value: 0, unit: '%', status: HealthStatusEnum.Healthy }
+         }
+     }));
+
+     return {
+        info: {
+            name: 'Cliente Mobile',
+            accountId,
+            status: HealthStatusEnum.Healthy,
+            activationDate: imsisData[0]?.anagrafica?.anagrafica?.data_attivazione || "N/D",
+            userSegment: "Residential",
+            comune: imsisData[0]?.anagrafica?.areaGeografica?.comune || "N/D"
+        },
+        imsis: imsisData,
+        tickets: { kpis: [], tables: [] }
+    };
+};
